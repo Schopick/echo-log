@@ -1,0 +1,14 @@
+# Echo Log
+
+A small web app that logs Rogue Echo Bike workouts over Bluetooth.
+
+The Echo Bike V3 console speaks the standard Bluetooth Fitness Machine Service (FTMS). Echo Log connects to it from the browser, records power, cadence, speed, distance, calories and heart rate once a second, and keeps a ride history with charts, laps, best efforts and records.
+
+- **iPhone:** open the site in a Web Bluetooth browser app (Bluefy or WebBLE). Safari can't use Bluetooth.
+- **PC:** Chrome or Edge.
+- **Data:** stays in the browser on the device. Export a backup from Settings.
+- **Exports:** TCX (Strava, Intervals.icu, Garmin Connect) and CSV.
+- **Apple Health:** "Send to Apple Health" copies the ride to the clipboard and runs an Apple Shortcut that logs a workout. Setup steps are in the app's Settings.
+- **Demo:** "Try the demo bike" runs a simulated bike through the same FTMS parser.
+
+Single file (`index.html`), no build step, no external libraries.

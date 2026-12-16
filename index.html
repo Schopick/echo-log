@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Echo Log</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #111111;
+  --surface-1: #191919;
+  --surface-2: #232323;
+  --line: #2e2e2e;
+  --text-primary: #efefef;
+  --text-secondary: #9c9c9c;
+  --accent: #338ced;
+  --series-power: #338ced;
+  --series-cadence: #e76624;
+  --series-speed: #00a888;
+  --series-hr: #eb6263;
+  --good: #0aac23;
+  --warning: #fbb315;
+  --critical: #dc3c3d;
+  --radius: 14px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #f4f4f4;
+    --surface-1: #ffffff;
+    --surface-2: #ececec;
+    --line: #dddddd;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --accent: #257de0;
+    --series-power: #257de0;
+    --series-cadence: #f47230;
+    --series-speed: #00b894;
+    --series-hr: #ec4647;
+    --good: #006c10;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text-primary); }
+body { padding: env(safe-area-inset-top) 0 calc(64px + env(safe-area-inset-bottom)); -webkit-tap-highlight-color: transparent; }
+main { max-width: 760px; margin: 0 auto; padding: 12px; }
+h1, h2, h3 { margin: 0; font-weight: 650; }
+h2 { font-size: 20px; margin: 4px 0 12px; }
+h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-secondary); margin: 20px 0 8px; }
+.view { display: none; }
+.view.active { display: block; }
+button, .btn {
+  font: inherit; font-weight: 600; border: 0; border-radius: 12px; padding: 12px 16px;
+  background: var(--surface-2); color: var(--text-primary); cursor: pointer; touch-action: manipulation;
+}
+button:active { transform: scale(.98); }
+button.primary { background: var(--accent); color: #fff; }
+button.good { background: var(--good); color: #fff; }
+button.danger { background: transparent; color: var(--critical); border: 1px solid var(--critical); }
+button.small { padding: 8px 12px; font-size: 14px; border-radius: 10px; }
+button.link { background: none; color: var(--accent); padding: 6px 0; font-weight: 500; }
+button:disabled { opacity: .45; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row.spread { justify-content: space-between; }
+.grow { flex: 1; }
+.muted { color: var(--text-secondary); }
+.small-text { font-size: 13px; }
+.card { background: var(--surface-1); border-radius: var(--radius); padding: 14px; }
+.stack > * + * { margin-top: 10px; }
+
+/* connection */
+.conn { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.pill { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--text-secondary); flex: none; }
+.dot.on { background: var(--good); }
+.dot.busy { background: var(--warning); animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: .3; } }
+
+/* live metrics */
+.hero { text-align: center; padding: 10px 0 4px; }
+.hero .label { font-size: 13px; letter-spacing: .08em; color: var(--text-secondary); text-transform: uppercase; }
+.hero .value { font-size: 96px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.hero .sub { color: var(--text-secondary); font-size: 14px; font-variant-numeric: tabular-nums; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+@media (max-width: 420px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+.tile { background: var(--surface-1); border-radius: var(--radius); padding: 10px 12px; }
+.tile .label { font-size: 12px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .06em; }
+.tile .value { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.tile .unit { font-size: 14px; color: var(--text-secondary); font-weight: 500; margin-left: 2px; }
+.tile .sub { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.state { text-align: center; font-size: 14px; color: var(--text-secondary); margin: 8px 0; min-height: 20px; }
+.state.rec { color: var(--good); }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; margin-top: 10px; }
+.controls button { padding: 16px; font-size: 18px; }
+
+/* charts */
+.chart-wrap { position: relative; }
+.chart-wrap canvas { width: 100%; height: 160px; display: block; touch-action: pan-y; }
+.chart-wrap.tall canvas { height: 200px; }
+.chart-title { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-secondary); margin-bottom: 4px; }
+.chart-title b { color: var(--text-primary); font-weight: 600; }
+.tip {
+  position: absolute; pointer-events: none; background: var(--surface-2); color: var(--text-primary);
+  border-radius: 8px; padding: 4px 8px; font-size: 12px; white-space: nowrap; display: none;
+  box-shadow: 0 2px 8px rgba(0,0,0,.25); font-variant-numeric: tabular-nums;
+}
+
+/* tables */
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
+th, td { text-align: right; padding: 7px 6px; border-bottom: 1px solid var(--line); }
+th:first-child, td:first-child { text-align: left; }
+th { font-weight: 600; color: var(--text-secondary); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+tr.click { cursor: pointer; }
+
+/* history list */
+.ride-item { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 12px 14px; background: var(--surface-1); border-radius: var(--radius); cursor: pointer; }
+.ride-item + .ride-item { margin-top: 8px; }
+.ride-item .when { font-weight: 600; }
+.ride-item .nums { color: var(--text-secondary); font-size: 14px; font-variant-numeric: tabular-nums; }
+.ride-item .big { grid-row: span 2; align-self: center; text-align: right; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.badge { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 6px; background: var(--surface-2); color: var(--text-secondary); margin-left: 6px; vertical-align: middle; }
+.totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.totals .tile .value { font-size: 22px; }
+
+/* bottom nav */
+nav.tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr);
+  background: var(--surface-1); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 10;
+}
+nav.tabs a { text-align: center; padding: 10px 0 12px; color: var(--text-secondary); text-decoration: none; font-size: 13px; font-weight: 600; }
+nav.tabs a.active { color: var(--accent); }
+nav.tabs svg { display: block; margin: 0 auto 2px; width: 22px; height: 22px; }
+
+/* forms */
+label.setting { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+label.setting:last-child { border-bottom: 0; }
+label.setting .desc { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+input[type=text], input[type=number], select, textarea {
+  font: inherit; background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px;
+}
+textarea { width: 100%; min-height: 60px; resize: vertical; }
+input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+ol.steps { padding-left: 20px; margin: 8px 0; }
+ol.steps li { margin: 6px 0; }
+code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+pre.debug { background: var(--surface-2); padding: 10px; border-radius: 10px; white-space: pre-wrap; word-break: break-all; max-height: 260px; overflow: auto; margin: 8px 0 0; }
+
+.banner { background: var(--surface-2); border-left: 4px solid var(--warning); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+.banner.error { border-left-color: var(--critical); }
+.toast {
+  position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  background: var(--text-primary); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 600;
+  opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 20; max-width: 90vw; text-align: center;
+}
+.toast.show { opacity: 1; }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; z-index: 30; padding: 20px; }
+.modal .card { max-width: 360px; width: 100%; }
+.modal .row { justify-content: flex-end; margin-top: 14px; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+
+<!-- ================= RIDE ================= -->
+<section class="view active" id="view-ride">
+  <div id="recovery" class="banner hidden"></div>
+  <div id="nobt" class="banner error hidden">
+    This browser can't use Bluetooth. On iPhone, open this page in a Web Bluetooth browser app such as <b>Bluefy</b> or <b>WebBLE</b>. On a PC, use Chrome or Edge.
+    <div class="row" style="margin-top:8px"><button class="small" data-act="demo">Try the demo bike</button></div>
+  </div>
+
+  <div class="card stack">
+    <div class="conn">
+      <span class="pill"><span class="dot" id="bikeDot"></span><span id="bikeLabel">Bike not connected</span></span>
+      <button class="small primary" id="bikeBtn" data-act="bike">Connect bike</button>
+      <span class="pill"><span class="dot" id="hrDot"></span><span id="hrLabel">Heart-rate strap (optional)</span></span>
+      <button class="small" id="hrBtn" data-act="hr">Connect</button>
+    </div>
+    <div class="muted small-text" id="connHint">Press <b>CONNECT</b> on the console, then tap Connect bike. <button class="link small-text" data-act="demo">Try the demo bike</button></div>
+  </div>
+
+  <div class="hero">
+    <div class="label">Watts</div>
+    <div class="value" id="mPower">--</div>
+    <div class="sub" id="mPowerSub">avg -- · max --</div>
+  </div>
+
+  <div class="tiles">
+    <div class="tile"><div class="label">Time</div><div class="value" id="mTime">00:00</div><div class="sub" id="mLap"></div></div>
+    <div class="tile"><div class="label">Calories</div><div class="value" id="mKcal">0</div><div class="sub" id="mKcalSub">kcal</div></div>
+    <div class="tile"><div class="label">Distance</div><div class="value"><span id="mDist">0.00</span><span class="unit">km</span></div></div>
+    <div class="tile"><div class="label">Cadence</div><div class="value"><span id="mCad">--</span><span class="unit">rpm</span></div><div class="sub" id="mCadSub"></div></div>
+    <div class="tile"><div class="label">Speed</div><div class="value"><span id="mSpeed">--</span><span class="unit">km/h</span></div></div>
+    <div class="tile"><div class="label">Heart rate</div><div class="value"><span id="mHr">--</span><span class="unit">bpm</span></div><div class="sub" id="mHrSub"></div></div>
+  </div>
+
+  <div class="state" id="recState">Not recording</div>
+
+  <div class="controls" id="controls"></div>
+
+  <div class="card" style="margin-top:12px">
+    <div class="chart-title"><span><b>Power</b>, last 2 minutes</span><span>W</span></div>
+    <div class="chart-wrap"><canvas id="liveChart"></canvas></div>
+  </div>
+
+  <div id="liveLaps"></div>
+</section>
+
+<!-- ================= HISTORY ================= -->
+<section class="view" id="view-history">
+  <h2>History</h2>
+  <div class="totals" id="totals"></div>
+  <h3>Rides</h3>
+  <div id="rideList"></div>
+</section>
+
+<!-- ================= DETAIL ================= -->
+<section class="view" id="view-detail">
+  <div class="row spread">
+    <button class="link" data-act="back">‹ History</button>
+    <span class="muted small-text" id="dSource"></span>
+  </div>
+  <h2 id="dTitle"></h2>
+  <div class="tiles" id="dTiles"></div>
+
+  <h3>Charts</h3>
+  <div class="card stack" id="dCharts"></div>
+
+  <h3>Laps</h3>
+  <div class="card"><div id="dLaps"></div></div>
+
+  <h3>Best efforts in this ride</h3>
+  <div class="card"><div id="dBests"></div></div>
+
+  <h3>Notes</h3>
+  <textarea id="dNotes" placeholder="How did it feel?"></textarea>
+
+  <h3>Save and export</h3>
+  <div class="card stack">
+    <button class="primary" data-act="health" style="width:100%">Send to Apple Health</button>
+    <div class="muted small-text" id="dHealthNote"></div>
+    <div class="row">
+      <button class="grow" data-act="tcx">Export TCX (Strava)</button>
+      <button class="grow" data-act="csv">Export CSV</button>
+    </div>
+    <button class="danger" data-act="delete">Delete ride</button>
+  </div>
+</section>
+
+<!-- ================= RECORDS ================= -->
+<section class="view" id="view-records">
+  <h2>Records</h2>
+  <div id="recordsBody"></div>
+</section>
+
+<!-- ================= SETTINGS ================= -->
+<section class="view" id="view-settings">
+  <h2>Settings</h2>
+  <div class="card">
+    <label class="setting"><span><span>Start when I pedal</span><div class="desc">Recording starts on the first pedal stroke after you connect.</div></span><input type="checkbox" id="sAutoStart"></label>
+    <label class="setting"><span><span>Follow the console's START and STOP</span><div class="desc">If the console reports them, START begins or resumes and STOP pauses.</div></span><input type="checkbox" id="sFollow"></label>
+    <label class="setting"><span><span>Keep the screen on</span><div class="desc">While connected.</div></span><input type="checkbox" id="sAwake"></label>
+    <label class="setting"><span><span>Calories</span><div class="desc">Console number, or an estimate from the work you did (watts × time, 24 % efficiency). The console's is usually higher.</div></span>
+      <select id="sCal"><option value="bike">Console</option><option value="work">From watts</option></select></label>
+  </div>
+
+  <h3>Apple Health</h3>
+  <div class="card stack">
+    <div>The app copies the ride to the clipboard and runs an Apple Shortcut that logs it as a workout. Set the Shortcut up once:</div>
+    <ol class="steps">
+      <li>Open <b>Shortcuts</b>, tap <b>+</b>, and name it exactly as in the box below.</li>
+      <li>Add <b>Get Clipboard</b>.</li>
+      <li>Add <b>Get Dictionary from Input</b> (input: Clipboard).</li>
+      <li>Add <b>Log Workout</b>. Type: <b>Cycling</b> (or Indoor Cycling). For Date, Duration, Calories and Distance, tap the field, pick <b>Dictionary</b>, choose <b>Get Value for Key</b>, and type the key: <code>start</code>, <code>minutes</code> (unit min), <code>kcal</code>, <code>km</code> (unit km).</li>
+      <li>Optional: add <b>Show Notification</b> “Ride saved to Health”.</li>
+      <li>Run it once by hand after tapping Send, and tap <b>Always Allow</b> for Health.</li>
+    </ol>
+    <label class="setting"><span>Shortcut name</span><input type="text" id="sShortcut" style="width:55%"></label>
+    <div class="muted small-text">If your Apple Watch already recorded the ride as a workout, don't send it too, or Health counts the calories twice.</div>
+  </div>
+
+  <h3>Backup</h3>
+  <div class="card stack">
+    <div class="muted small-text">Rides are stored only in this browser on this device. Export a backup now and then, for example to OneDrive.</div>
+    <div class="row">
+      <button class="grow" data-act="backup">Export backup</button>
+      <button class="grow" data-act="restore">Import backup</button>
+      <input type="file" id="restoreFile" accept="application/json,.json" class="hidden">
+    </div>
+  </div>
+
+  <h3>Bluetooth troubleshooting</h3>
+  <div class="card stack">
+    <div class="muted small-text">If the bike doesn't show up, press CONNECT on the console and try “Show all devices”. Close other apps that are connected to the bike, because it accepts one connection at a time.</div>
+    <div class="row">
+      <button class="grow" data-act="bikeAll">Show all devices</button>
+      <button class="grow" data-act="copyDebug">Copy debug info</button>
+    </div>
+    <pre class="debug" id="debug">No data yet.</pre>
+  </div>
+  <p class="muted small-text" style="text-align:center">Echo Log <span id="ver"></span></p>
+</section>
+
+</main>
+
+<nav class="tabs">
+  <a href="#ride" data-tab="ride"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Ride</a>
+  <a href="#history" data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>History</a>
+  <a href="#records" data-tab="records"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM12 13v4M8 20h8M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/></svg>Records</a>
+  <a href="#settings" data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Settings</a>
+</nav>
+
+<div class="toast" id="toast"></div>
+<div class="modal hidden" id="modal"><div class="card"><div id="modalText"></div><div class="row"><button id="modalNo">Cancel</button><button id="modalYes" class="danger">OK</button></div></div></div>
+
+<script>
+'use strict';
+const VERSION = '1.0.1';
+
+/* =====================================================================
+   Helpers
+   ===================================================================== */
+const $ = (s, el = document) => el.querySelector(s);
+const pad2 = n => String(n).padStart(2, '0');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function fmtDur(sec) {
+  sec = Math.max(0, Math.round(sec || 0));
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  return h ? `${h}:${pad2(m)}:${pad2(s)}` : `${pad2(m)}:${pad2(s)}`;
+}
+const fmtKm = m => ((m || 0) / 1000).toFixed(2);
+const fmtNum = (v, d = 0) => (v == null || !isFinite(v)) ? '--' : Number(v).toFixed(d);
+function fmtWhen(ts) {
+  return new Date(ts).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+function fmtDay(ts) {
+  return new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+function localStamp(ts) {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+}
+function hex(dv) {
+  const out = [];
+  for (let i = 0; i < dv.byteLength; i++) out.push(pad2(dv.getUint8(i).toString(16)));
+  return out.join(' ');
+}
+function mean(arr) {
+  let s = 0, n = 0;
+  for (const v of arr) if (v != null) { s += v; n++; }
+  return n ? s / n : null;
+}
+function maxOf(arr) {
+  let m = null;
+  for (const v of arr) if (v != null && (m == null || v > m)) m = v;
+  return m;
+}
+let toastTimer;
+function toast(msg, ms = 2600) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+}
+function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+/* =====================================================================
+   Settings
+   ===================================================================== */
+const SETTINGS_KEY = 'echolog.settings';
+const settings = Object.assign({
+  autoStart: true,
+  followConsole: true,
+  keepAwake: true,
+  calSource: 'bike',
+  shortcutName: 'Echo Bike to Health',
+}, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
+function saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
+
+/* =====================================================================
+   Storage: IndexedDB with a localStorage fallback.
+   'rides' holds summaries, 'samples' holds per-second data.
+   ===================================================================== */
+const Store = (() => {
+  let dbp = null;
+  function open() {
+    if (!dbp) dbp = new Promise((res, rej) => {
+      if (!window.indexedDB) return rej(new Error('no indexedDB'));
+      const r = indexedDB.open('echolog', 1);
+      r.onupgradeneeded = () => {
+        r.result.createObjectStore('rides', { keyPath: 'id' });
+        r.result.createObjectStore('samples', { keyPath: 'id' });
+      };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    return dbp;
+  }
+  function run(stores, mode, fn) {
+    return open().then(db => new Promise((res, rej) => {
+      const t = db.transaction(stores, mode);
+      const out = fn(t);
+      t.oncomplete = () => res(out instanceof IDBRequest ? out.result : out);
+      t.onerror = () => rej(t.error);
+      t.onabort = () => rej(t.error || new Error('aborted'));
+    }));
+  }
+  const LS = {
+    load() { return JSON.parse(localStorage.getItem('echolog.rides') || '{}'); },
+    save(o) { localStorage.setItem('echolog.rides', JSON.stringify(o)); },
+  };
+  let useLS = false;
+  open().catch(() => { useLS = true; });
+  function split(ride) {
+    const { samples, ...summary } = ride;
+    return [summary, { id: ride.id, samples }];
+  }
+  return {
+    async list() {
+      try {
+        if (useLS) throw 0;
+        const all = await run(['rides'], 'readonly', t => t.objectStore('rides').getAll());
+        return all.sort((a, b) => b.start - a.start);
+      } catch (e) {
+        useLS = true;
+        return Object.values(LS.load()).map(r => split(r)[0]).sort((a, b) => b.start - a.start);
+      }
+    },
+    async get(id) {
+      if (useLS) return LS.load()[id] || null;
+      let summary, samp;
+      await run(['rides', 'samples'], 'readonly', t => {
+        const a = t.objectStore('rides').get(id);
+        const b = t.objectStore('samples').get(id);
+        a.onsuccess = () => { summary = a.result; };
+        b.onsuccess = () => { samp = b.result; };
+      });
+      if (!summary) return null;
+      return Object.assign({}, summary, { samples: samp ? samp.samples : emptySamples() });
+    },
+    async put(ride) {
+      if (useLS) { const o = LS.load(); o[ride.id] = ride; LS.save(o); return; }
+      const [summary, samp] = split(ride);
+      await run(['rides', 'samples'], 'readwrite', t => {
+        t.objectStore('rides').put(summary);
+        t.objectStore('samples').put(samp);
+      });
+    },
+    async putSummary(summary) {
+      if (useLS) { const o = LS.load(); if (o[summary.id]) { o[summary.id] = Object.assign(o[summary.id], summary); LS.save(o); } return; }
+      const { samples, ...s } = summary;
+      await run(['rides'], 'readwrite', t => { t.objectStore('rides').put(s); });
+    },
+    async del(id) {
+      if (useLS) { const o = LS.load(); delete o[id]; LS.save(o); return; }
+      await run(['rides', 'samples'], 'readwrite', t => {
+        t.objectStore('rides').delete(id);
+        t.objectStore('samples').delete(id);
+      });
+    },
+  };
+})();
+
+/* =====================================================================
+   FTMS (Fitness Machine Service) parsing
+   Indoor Bike Data, characteristic 0x2AD2, per Bluetooth FTMS v1.0.
+   ===================================================================== */
+/* Full 128-bit UUID strings: the iPhone Bluetooth browsers (Bluefy,
+   WebBLE) don't all accept the short numeric form. */
+const uuid16 = n => `0000${n.toString(16).padStart(4, '0')}-0000-1000-8000-00805f9b34fb`;
+const UUID = {
+  FTMS: uuid16(0x1826),
+  INDOOR_BIKE_DATA: uuid16(0x2ad2),
+  MACHINE_STATUS: uuid16(0x2ada),
+  MACHINE_FEATURE: uuid16(0x2acc),
+  HR_SERVICE: uuid16(0x180d),
+  HR_MEASUREMENT: uuid16(0x2a37),
+  DEVICE_INFO: uuid16(0x180a),
+  BATTERY: uuid16(0x180f),
+};
+
+function parseIndoorBikeData(dv) {
+  const r = {};
+  const len = dv.byteLength;
+  if (len < 2) return r;
+  const flags = dv.getUint16(0, true);
+  let o = 2;
+  const has = n => o + n <= len;
+  r.flags = flags;
+  // Bit 0 is "More Data": when it is 0, Instantaneous Speed is present.
+  if (!(flags & 0x0001) && has(2)) { r.speed = dv.getUint16(o, true) / 100; o += 2; }
+  if ((flags & 0x0002) && has(2)) { r.avgSpeed = dv.getUint16(o, true) / 100; o += 2; }
+  if ((flags & 0x0004) && has(2)) { r.cadence = dv.getUint16(o, true) / 2; o += 2; }
+  if ((flags & 0x0008) && has(2)) { r.avgCadence = dv.getUint16(o, true) / 2; o += 2; }
+  if ((flags & 0x0010) && has(3)) { r.distance = dv.getUint16(o, true) + (dv.getUint8(o + 2) << 16); o += 3; }
+  if ((flags & 0x0020) && has(2)) { r.resistance = dv.getInt16(o, true); o += 2; }
+  if ((flags & 0x0040) && has(2)) { r.power = dv.getInt16(o, true); o += 2; }
+  if ((flags & 0x0080) && has(2)) { r.avgPower = dv.getInt16(o, true); o += 2; }
+  if ((flags & 0x0100) && has(5)) {
+    const total = dv.getUint16(o, true), perHour = dv.getUint16(o + 2, true), perMin = dv.getUint8(o + 4);
+    if (total !== 0xffff) r.energy = total;
+    if (perHour !== 0xffff) r.energyPerHour = perHour;
+    if (perMin !== 0xff) r.energyPerMin = perMin;
+    o += 5;
+  }
+  if ((flags & 0x0200) && has(1)) { r.hr = dv.getUint8(o); o += 1; }
+  if ((flags & 0x0400) && has(1)) { r.met = dv.getUint8(o) / 10; o += 1; }
+  if ((flags & 0x0800) && has(2)) { r.elapsed = dv.getUint16(o, true); o += 2; }
+  if ((flags & 0x1000) && has(2)) { r.remaining = dv.getUint16(o, true); o += 2; }
+  return r;
+}
+
+function parseHeartRate(dv) {
+  if (dv.byteLength < 2) return null;
+  const flags = dv.getUint8(0);
+  return (flags & 0x01) ? dv.getUint16(1, true) : dv.getUint8(1);
+}
+
+/* Build an Indoor Bike Data packet. Used by the demo bike, so the demo
+   runs through the same parser as the real console. */
+function buildIndoorBikeData(f) {
+  let flags = 0;
+  const parts = [];
+  const u16 = v => { const b = new DataView(new ArrayBuffer(2)); b.setUint16(0, v, true); return b; };
+  const s16 = v => { const b = new DataView(new ArrayBuffer(2)); b.setInt16(0, v, true); return b; };
+  parts.push(u16(Math.round(f.speed * 100)));
+  flags |= 0x0004; parts.push(u16(Math.round(f.cadence * 2)));
+  flags |= 0x0010; { const b = new DataView(new ArrayBuffer(3)); b.setUint16(0, f.distance & 0xffff, true); b.setUint8(2, (f.distance >> 16) & 0xff); parts.push(b); }
+  flags |= 0x0040; parts.push(s16(Math.round(f.power)));
+  flags |= 0x0100; { const b = new DataView(new ArrayBuffer(5)); b.setUint16(0, Math.round(f.energy), true); b.setUint16(2, 0xffff, true); b.setUint8(4, 0xff); parts.push(b); }
+  flags |= 0x0800; parts.push(u16(Math.round(f.elapsed)));
+  const len = 2 + parts.reduce((s, p) => s + p.byteLength, 0);
+  const out = new DataView(new ArrayBuffer(len));
+  out.setUint16(0, flags, true);
+  let o = 2;
+  for (const p of parts) { for (let i = 0; i < p.byteLength; i++) out.setUint8(o++, p.getUint8(i)); }
+  return out;
+}
+
+/* =====================================================================
+   Live sensor state
+   ===================================================================== */
+const STALE_MS = 3500;
+const live = {
+  power: null, cadence: null, speed: null, bikeHr: null, strapHr: null,
+  bikeAt: 0, strapAt: 0,
+  lastBikeDist: null, lastBikeEnergy: null,
+  accDist: 0, accKcal: 0, haveBikeDist: false, haveBikeEnergy: false,
+  packets: 0, lastHex: '', lastParsed: null, features: '', statusLog: [],
+};
+function curPower() { return Date.now() - live.bikeAt < STALE_MS ? live.power : null; }
+function curCadence() { return Date.now() - live.bikeAt < STALE_MS ? live.cadence : null; }
+function curSpeed() { return Date.now() - live.bikeAt < STALE_MS ? live.speed : null; }
+function curHr() {
+  if (Date.now() - live.strapAt < STALE_MS && live.strapHr) return live.strapHr;
+  if (Date.now() - live.bikeAt < STALE_MS && live.bikeHr) return live.bikeHr;
+  return null;
+}
+
+function onBikeData(dv) {
+  const r = parseIndoorBikeData(dv);
+  live.packets++;
+  live.lastHex = hex(dv);
+  live.lastParsed = r;
+  live.bikeAt = Date.now();
+  if (r.power != null) live.power = Math.max(0, r.power);
+  if (r.cadence != null) live.cadence = r.cadence;
+  if (r.speed != null) live.speed = r.speed;
+  if (r.hr != null) live.bikeHr = r.hr || null;
+  if (r.distance != null) {
+    if (live.lastBikeDist != null) {
+      const d = r.distance - live.lastBikeDist;
+      if (d > 0 && d < 500) live.accDist += d;
+    }
+    live.lastBikeDist = r.distance;
+    live.haveBikeDist = true;
+  }
+  if (r.energy != null) {
+    if (live.lastBikeEnergy != null) {
+      const e = r.energy - live.lastBikeEnergy;
+      if (e > 0 && e < 60) live.accKcal += e;
+    }
+    live.lastBikeEnergy = r.energy;
+    live.haveBikeEnergy = true;
+  }
+  Rec.onMovement();
+  renderLive();
+}
+
+function onMachineStatus(dv) {
+  if (!dv.byteLength) return;
+  const op = dv.getUint8(0), param = dv.byteLength > 1 ? dv.getUint8(1) : null;
+  live.statusLog.unshift(`${new Date().toLocaleTimeString()} status ${hex(dv)}`);
+  live.statusLog.length = Math.min(live.statusLog.length, 12);
+  if (!settings.followConsole) return;
+  if (op === 0x04) Rec.consoleStart();
+  else if (op === 0x02) Rec.consolePause(param);
+}
+
+/* =====================================================================
+   Bluetooth connections
+   ===================================================================== */
+const Bike = { device: null, state: 'off', want: false, retries: 0, demoTimer: null };
+const Strap = { device: null, state: 'off', want: false, retries: 0 };
+
+function haveBluetooth() { return !!(navigator.bluetooth && navigator.bluetooth.requestDevice); }
+
+async function connectBike(showAll) {
+  if (!haveBluetooth()) { $('#nobt').classList.remove('hidden'); return; }
+  try {
+    const optional = [UUID.HR_SERVICE, UUID.DEVICE_INFO, UUID.BATTERY];
+    const opts = showAll
+      ? { acceptAllDevices: true, optionalServices: [UUID.FTMS, ...optional] }
+      : { filters: [{ services: [UUID.FTMS] }], optionalServices: optional };
+    const device = await navigator.bluetooth.requestDevice(opts);
+    stopDemo();
+    Bike.device = device;
+    Bike.want = true;
+    Bike.retries = 0;
+    device.addEventListener('gattserverdisconnected', onBikeDisconnected);
+    await setupBike();
+  } catch (e) {
+    if (e && e.name === 'NotFoundError') return; // user cancelled the picker
+    console.error(e);
+    setBikeState('off');
+    toast('Bike: ' + (e.message || e));
+  }
+}
+
+async function setupBike() {
+  const device = Bike.device;
+  setBikeState('busy');
+  const server = await device.gatt.connect();
+  let svc;
+  try { svc = await server.getPrimaryService(UUID.FTMS); }
+  catch (e) { throw new Error('This device has no fitness machine service. Pick the Rogue console.'); }
+  const ch = await svc.getCharacteristic(UUID.INDOOR_BIKE_DATA);
+  ch.addEventListener('characteristicvaluechanged', ev => onBikeData(ev.target.value));
+  await ch.startNotifications();
+  try {
+    const st = await svc.getCharacteristic(UUID.MACHINE_STATUS);
+    st.addEventListener('characteristicvaluechanged', ev => onMachineStatus(ev.target.value));
+    await st.startNotifications();
+  } catch (e) { live.statusLog.unshift('no machine status: ' + e.message); }
+  try {
+    const f = await svc.getCharacteristic(UUID.MACHINE_FEATURE);
+    live.features = hex(await f.readValue());
+  } catch (e) { /* optional */ }
+  live.lastBikeDist = null;
+  live.lastBikeEnergy = null;
+  Bike.retries = 0;
+  setBikeState('on');
+  keepAwake(true);
+  Rec.onConnected();
+}
+
+function onBikeDisconnected() {
+  setBikeState('off');
+  live.lastBikeDist = null;
+  live.lastBikeEnergy = null;
+  if (!Bike.want || !Bike.device) return;
+  if (Bike.retries >= 12) { toast('Lost the bike. Tap Connect bike.'); return; }
+  const wait = Math.min(1000 * 2 ** Bike.retries, 10000);
+  Bike.retries++;
+  setBikeState('busy', 'Reconnecting…');
+  setTimeout(() => {
+    if (!Bike.want) return;
+    setupBike().catch(() => onBikeDisconnected());
+  }, wait);
+}
+
+function disconnectBike() {
+  Bike.want = false;
+  stopDemo();
+  if (Bike.device && Bike.device.gatt && Bike.device.gatt.connected) Bike.device.gatt.disconnect();
+  Bike.device = null;
+  setBikeState('off');
+  keepAwake(false);
+}
+
+async function connectStrap() {
+  if (!haveBluetooth()) { $('#nobt').classList.remove('hidden'); return; }
+  try {
+    const device = await navigator.bluetooth.requestDevice({ filters: [{ services: [UUID.HR_SERVICE] }] });
+    Strap.device = device;
+    Strap.want = true;
+    Strap.retries = 0;
+    device.addEventListener('gattserverdisconnected', onStrapDisconnected);
+    await setupStrap();
+  } catch (e) {
+    if (e && e.name === 'NotFoundError') return;
+    setStrapState('off');
+    toast('Heart rate: ' + (e.message || e));
+  }
+}
+async function setupStrap() {
+  setStrapState('busy');
+  const server = await Strap.device.gatt.connect();
+  const svc = await server.getPrimaryService(UUID.HR_SERVICE);
+  const ch = await svc.getCharacteristic(UUID.HR_MEASUREMENT);
+  ch.addEventListener('characteristicvaluechanged', ev => {
+    const v = parseHeartRate(ev.target.value);
+    if (v) { live.strapHr = v; live.strapAt = Date.now(); renderLive(); }
+  });
+  await ch.startNotifications();
+  Strap.retries = 0;
+  setStrapState('on');
+}
+function onStrapDisconnected() {
+  setStrapState('off');
+  if (!Strap.want || Strap.retries >= 8) return;
+  Strap.retries++;
+  setTimeout(() => { if (Strap.want) setupStrap().catch(() => onStrapDisconnected()); }, Math.min(1000 * 2 ** Strap.retries, 10000));
+}
+function disconnectStrap() {
+  Strap.want = false;
+  if (Strap.device && Strap.device.gatt && Strap.device.gatt.connected) Strap.device.gatt.disconnect();
+  Strap.device = null;
+  setStrapState('off');
+}
+
+function setBikeState(state, text) {
+  Bike.state = state;
+  $('#bikeDot').className = 'dot ' + (state === 'on' ? 'on' : state === 'busy' ? 'busy' : '');
+  const name = Bike.demoTimer ? 'Demo bike' : (Bike.device && Bike.device.name) || 'Bike';
+  $('#bikeLabel').textContent = text || (state === 'on' ? `${name} connected` : state === 'busy' ? 'Connecting…' : 'Bike not connected');
+  $('#bikeBtn').textContent = state === 'off' ? 'Connect bike' : 'Disconnect';
+  $('#bikeBtn').classList.toggle('primary', state === 'off');
+  $('#connHint').classList.toggle('hidden', state === 'on');
+}
+function setStrapState(state) {
+  Strap.state = state;
+  $('#hrDot').className = 'dot ' + (state === 'on' ? 'on' : state === 'busy' ? 'busy' : '');
+  $('#hrLabel').textContent = state === 'on' ? `${(Strap.device && Strap.device.name) || 'Strap'} connected` : state === 'busy' ? 'Connecting…' : 'Heart-rate strap (optional)';
+  $('#hrBtn').textContent = state === 'off' ? 'Connect' : 'Disconnect';
+}
+
+/* Keep the screen awake while riding. Bluefy exposes its own switch. */
+let wakeLock = null;
+async function keepAwake(on) {
+  try {
+    if (navigator.bluetooth && typeof navigator.bluetooth.setScreenDimEnabled === 'function') {
+      navigator.bluetooth.setScreenDimEnabled(!(on && settings.keepAwake));
+    }
+  } catch (e) { /* ignore */ }
+  try {
+    if (on && settings.keepAwake && 'wakeLock' in navigator) {
+      if (!wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
+    } else if (wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch (e) { /* ignore */ }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Bike.state === 'on') keepAwake(true); });
+
+/* Demo bike: 20 s hard / 10 s easy intervals, fed through the FTMS parser. */
+function startDemo() {
+  if (Bike.device) disconnectBike();
+  $('#nobt').classList.add('hidden');
+  let t = 0, dist = 0, energy = 0;
+  Bike.want = false;
+  Bike.demoTimer = setInterval(() => {
+    t += 0.5;
+    const hard = (t % 30) < 20;
+    const cadence = hard ? 72 + Math.random() * 8 : 38 + Math.random() * 6;
+    const power = hard ? 380 + Math.random() * 80 : 90 + Math.random() * 30;
+    const speed = cadence * 0.42;
+    dist += speed / 3.6 * 0.5;
+    energy += power * 0.5 / 1000 * 1.6; // consoles tend to read high
+    onBikeData(buildIndoorBikeData({ speed, cadence, distance: Math.round(dist), power, energy, elapsed: t }));
+    live.strapHr = Math.round(120 + 40 * Math.min(1, t / 240) + (hard ? 8 : 0));
+    live.strapAt = Date.now();
+  }, 500);
+  setBikeState('on');
+  Rec.onConnected();
+  toast('Demo bike running');
+}
+function stopDemo() {
+  if (Bike.demoTimer) { clearInterval(Bike.demoTimer); Bike.demoTimer = null; setBikeState('off'); }
+}
+
+/* =====================================================================
+   Recorder
+   ===================================================================== */
+const DRAFT_KEY = 'echolog.draft';
+function emptySamples() { return { p: [], c: [], s: [], h: [], d: [], e: [] }; }
+
+const Rec = {
+  state: 'idle',      // idle | armed | recording | paused
+  ride: null,
+  lastTick: 0,
+  stillSince: 0,
+  lastDraftSave: 0,
+
+  onConnected() {
+    if (this.state === 'idle' && settings.autoStart) this.state = 'armed';
+    renderControls();
+  },
+  onMovement() {
+    const moving = (curCadence() || 0) > 0 || (curPower() || 0) > 0;
+    if (!moving && !this.stillSince) this.stillSince = Date.now();
+    if (moving) this.stillSince = 0;
+    if (this.state === 'armed' && moving) { this.start(); toast('Recording started'); }
+  },
+  start() {
+    const now = Date.now();
+    this.ride = {
+      id: 'r' + now.toString(36) + Math.random().toString(36).slice(2, 6),
+      start: now,
+      elapsed: 0,
+      dist: 0,
+      work: 0,
+      kcalBike: 0,
+      kcalEst: 0,
+      bikeEnergySeen: false,
+      bikeDistSeen: false,
+      laps: [0],
+      segs: [{ i: 0, wall: now }],
+      samples: emptySamples(),
+      notes: '',
+      demo: !!Bike.demoTimer,
+      device: Bike.demoTimer ? 'Demo bike' : (Bike.device && Bike.device.name) || '',
+    };
+    live.accDist = 0; live.accKcal = 0;
+    this.lastTick = now;
+    this.state = 'recording';
+    renderControls();
+  },
+  pause() {
+    if (this.state !== 'recording') return;
+    this.tick();
+    this.state = 'paused';
+    this.saveDraft(true);
+    renderControls();
+  },
+  resume() {
+    if (this.state !== 'paused') return;
+    const now = Date.now();
+    this.lastTick = now;
+    this.ride.segs.push({ i: this.ride.samples.p.length, wall: now });
+    live.accDist = 0; live.accKcal = 0;
+    this.state = 'recording';
+    renderControls();
+  },
+  lap() {
+    if (!this.ride) return;
+    const i = this.ride.samples.p.length;
+    if (i - this.ride.laps[this.ride.laps.length - 1] >= 3) { this.ride.laps.push(i); toast(`Lap ${this.ride.laps.length}`); renderLiveLaps(); }
+  },
+  consoleStart() {
+    if (this.state === 'paused') { this.resume(); toast('Resumed (console START)'); }
+    else if (this.state === 'idle' || this.state === 'armed') { this.start(); toast('Recording (console START)'); }
+  },
+  consolePause() {
+    if (this.state === 'recording') { this.pause(); toast('Paused (console STOP). Tap Finish to save.'); }
+  },
+  kcalNow() {
+    const r = this.ride;
+    if (!r) return 0;
+    return (settings.calSource === 'bike' && r.bikeEnergySeen) ? r.kcalBike : r.kcalEst;
+  },
+  tick() {
+    const now = Date.now();
+    if (this.state !== 'recording') { live.accDist = 0; live.accKcal = 0; return; }
+    const r = this.ride;
+    const dt = Math.max(0, (now - this.lastTick) / 1000);
+    this.lastTick = now;
+    const p = curPower(), c = curCadence(), s = curSpeed(), h = curHr();
+    r.elapsed += dt;
+    if (live.haveBikeDist) { r.dist += live.accDist; r.bikeDistSeen = true; }
+    else if (s != null) r.dist += s / 3.6 * dt;
+    if (live.haveBikeEnergy) { r.kcalBike += live.accKcal; r.bikeEnergySeen = true; }
+    if (p != null) r.work += p * Math.min(dt, 5);
+    r.kcalEst = r.work / 4184 / 0.24;
+    live.accDist = 0; live.accKcal = 0;
+    // One sample per second of riding time. Fill short gaps with the
+    // current reading and long gaps (screen locked) with blanks.
+    const S = r.samples;
+    const target = Math.floor(r.elapsed);
+    const gap = target - S.p.length;
+    const kc = Math.round(this.kcalNow() * 10) / 10;
+    const dd = Math.round(r.dist * 10) / 10;
+    for (let k = 0; k < gap; k++) {
+      const fresh = gap <= 3 || k === gap - 1;
+      S.p.push(fresh ? p : null);
+      S.c.push(fresh ? (c == null ? null : Math.round(c)) : null);
+      S.s.push(fresh ? (s == null ? null : Math.round(s * 10) / 10) : null);
+      S.h.push(fresh ? h : null);
+      S.d.push(dd);
+      S.e.push(kc);
+    }
+    if (now - this.lastDraftSave > 10000) this.saveDraft();
+  },
+  saveDraft(force) {
+    if (!this.ride) return;
+    this.lastDraftSave = Date.now();
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(this.ride)); } catch (e) { /* storage full */ }
+  },
+  clearDraft() { localStorage.removeItem(DRAFT_KEY); },
+  async finish() {
+    if (!this.ride) return;
+    if (this.state === 'recording') { this.tick(); this.state = 'paused'; renderControls(); }
+    const ride = this.ride;
+    if (ride.samples.p.length < 10) {
+      if (await ask('This ride is under 10 seconds, too short to save. Discard it?', 'Discard')) this.discard();
+      return;
+    }
+    trimTrailingIdle(ride);
+    finalizeRide(ride);
+    await Store.put(ride);
+    this.clearDraft();
+    this.ride = null;
+    this.state = (Bike.state === 'on' && settings.autoStart) ? 'armed' : 'idle';
+    this.stillSince = 0;
+    // Do not re-arm until the pedals stop, so coasting doesn't start a new ride.
+    if (this.state === 'armed') { this.state = 'idle'; this.rearmWhenStill = true; }
+    renderControls();
+    renderLive();
+    toast('Ride saved');
+    location.hash = '#ride/' + ride.id;
+  },
+  discard() {
+    this.ride = null;
+    this.clearDraft();
+    this.state = 'idle';
+    this.rearmWhenStill = settings.autoStart && Bike.state === 'on';
+    renderControls();
+    renderLive();
+  },
+};
+
+/* In-page confirm box (some in-app browsers block window.confirm). */
+function ask(msg, yesLabel = 'OK') {
+  return new Promise(res => {
+    const m = $('#modal');
+    $('#modalText').textContent = msg;
+    $('#modalYes').textContent = yesLabel;
+    m.classList.remove('hidden');
+    const done = v => { m.classList.add('hidden'); $('#modalYes').onclick = $('#modalNo').onclick = null; res(v); };
+    $('#modalYes').onclick = () => done(true);
+    $('#modalNo').onclick = () => done(false);
+  });
+}
+
+/* Drop the idle seconds at the end (after the last pedal stroke). */
+function trimTrailingIdle(ride) {
+  const S = ride.samples;
+  let n = S.p.length;
+  while (n > 0 && !(S.c[n - 1] > 0) && !(S.p[n - 1] > 0)) n--;
+  n = Math.min(S.p.length, n + 2);
+  if (n === S.p.length) return;
+  for (const k of Object.keys(S)) S[k].length = n;
+  ride.elapsed = n;
+  ride.dist = S.d[n - 1] || 0;
+  ride.laps = ride.laps.filter(i => i < n);
+  ride.segs = ride.segs.filter(g => g.i < n);
+  ride.trimmedEnd = true;
+}
+
+/* Summary numbers and best efforts, stored with the ride. */
+const PEAK_WINDOWS = [5, 30, 60, 300, 600, 1200];
+const FASTEST_KCAL = [10, 50, 100];
+const FASTEST_M = [1000, 5000];
+function finalizeRide(ride) {
+  const S = ride.samples;
+  const n = S.p.length;
+  ride.elapsed = Math.max(ride.elapsed, n);
+  ride.kcal = n ? S.e[n - 1] : 0;
+  ride.kcalSource = (settings.calSource === 'bike' && ride.bikeEnergySeen) ? 'console' : 'estimate';
+  ride.dist = n ? S.d[n - 1] : ride.dist;
+  ride.stats = computeStats(S, ride.elapsed, ride.dist);
+  ride.end = ride.start + Math.round(wallDuration(ride) * 1000);
+  ride.version = 1;
+}
+function computeStats(S, elapsed, dist) {
+  const st = {
+    avgPower: mean(S.p), maxPower: maxOf(S.p),
+    avgCadence: mean(S.c.map(v => (v > 0 ? v : null))), maxCadence: maxOf(S.c),
+    avgHr: mean(S.h), maxHr: maxOf(S.h),
+    maxSpeed: maxOf(S.s),
+    avgSpeed: elapsed ? dist / elapsed * 3.6 : null,
+    work: S.p.reduce((a, v) => a + (v || 0), 0) / 1000,
+    peaks: {}, fastest: {},
+  };
+  for (const w of PEAK_WINDOWS) st.peaks[w] = peakAvg(S.p, w);
+  for (const k of FASTEST_KCAL) st.fastest['kcal' + k] = fastestTo(S.e, k);
+  for (const m of FASTEST_M) st.fastest['m' + m] = fastestTo(S.d, m);
+  return st;
+}
+function peakAvg(arr, w) {
+  if (arr.length < w) return null;
+  let sum = 0, best = -1;
+  for (let i = 0; i < arr.length; i++) {
+    sum += arr[i] || 0;
+    if (i >= w) sum -= arr[i - w] || 0;
+    if (i >= w - 1 && sum > best) best = sum;
+  }
+  return best >= 0 ? Math.round(best / w) : null;
+}
+/* Shortest number of seconds to add `amount` to a cumulative series. */
+function fastestTo(cum, amount) {
+  const a = [0, ...cum];
+  let i = 0, best = null;
+  for (let j = 1; j < a.length; j++) {
+    while (i + 1 < j && a[j] - a[i + 1] >= amount) i++;
+    if (a[j] - a[i] >= amount && (best == null || j - i < best)) best = j - i;
+  }
+  return best;
+}
+function wallDuration(ride) {
+  const segs = ride.segs || [{ i: 0, wall: ride.start }];
+  const last = segs[segs.length - 1];
+  return (last.wall - ride.start) / 1000 + (ride.samples.p.length - last.i);
+}
+function sampleWallTime(ride, i) {
+  const segs = ride.segs || [{ i: 0, wall: ride.start }];
+  let g = segs[0];
+  for (const s of segs) if (s.i <= i) g = s;
+  return g.wall + (i - g.i) * 1000;
+}
+function lapSummaries(ride) {
+  const S = ride.samples, n = S.p.length;
+  const b = [...ride.laps, n];
+  const out = [];
+  for (let k = 0; k < b.length - 1; k++) {
+    const i0 = b[k], i1 = b[k + 1];
+    if (i1 <= i0) continue;
+    const sl = a => a.slice(i0, i1);
+    out.push({
+      n: k + 1, secs: i1 - i0,
+      dist: (S.d[i1 - 1] || 0) - (i0 ? S.d[i0 - 1] : 0),
+      kcal: (S.e[i1 - 1] || 0) - (i0 ? S.e[i0 - 1] : 0),
+      avgP: mean(sl(S.p)), maxP: maxOf(sl(S.p)),
+      avgC: mean(sl(S.c).map(v => (v > 0 ? v : null))), avgH: mean(sl(S.h)),
+    });
+  }
+  return out;
+}
+
+/* =====================================================================
+   Charts: one metric per chart, shared time axis, hover tooltip.
+   ===================================================================== */
+class LineChart {
+  constructor(canvas, opts) {
+    this.cv = canvas;
+    this.o = Object.assign({ unit: '', colorVar: '--series-power', avg: null, decimals: 0, minMax: 10 }, opts);
+    this.data = [];
+    this.hover = null;
+    this.tip = document.createElement('div');
+    this.tip.className = 'tip';
+    canvas.parentElement.appendChild(this.tip);
+    const move = e => {
+      const r = this.cv.getBoundingClientRect();
+      this.hoverX = e.clientX - r.left;
+      this.draw();
+    };
+    canvas.addEventListener('pointermove', move);
+    canvas.addEventListener('pointerdown', move);
+    canvas.addEventListener('pointerleave', () => { this.hoverX = null; this.draw(); });
+    if (window.ResizeObserver) new ResizeObserver(() => this.draw()).observe(canvas);
+  }
+  set(data, opts) { this.data = data || []; if (opts) Object.assign(this.o, opts); this.draw(); }
+  draw() {
+    const cv = this.cv, ctx = cv.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    const W = cv.clientWidth, H = cv.clientHeight;
+    if (!W || !H) return;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const textSec = cssVar('--text-secondary'), grid = cssVar('--line'), surface = cssVar('--surface-1');
+    const color = cssVar(this.o.colorVar);
+    const data = this.data, n = data.length;
+    const padL = 36, padR = 10, padT = 8, padB = 20;
+    const pw = W - padL - padR, ph = H - padT - padB;
+    ctx.font = '11px -apple-system, Segoe UI, sans-serif';
+    let vmax = maxOf(data);
+    if (vmax == null) {
+      ctx.fillStyle = textSec; ctx.textAlign = 'center'; ctx.fillText('No data yet', W / 2, H / 2);
+      this.tip.style.display = 'none';
+      return;
+    }
+    vmax = Math.max(vmax, this.o.minMax);
+    const step = niceStep(vmax / 4);
+    const top = Math.ceil(vmax * 1.05 / step) * step;
+    const y = v => padT + ph - (v / top) * ph;
+    const span = Math.max(1, (this.o.span || n) - 1);
+    const x = i => padL + (i / span) * pw;
+    // grid + y labels
+    ctx.strokeStyle = grid; ctx.lineWidth = 1; ctx.fillStyle = textSec; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let v = 0; v <= top + 1e-9; v += step) {
+      const yy = Math.round(y(v)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(W - padR, yy); ctx.stroke();
+      ctx.fillText(String(Math.round(v)), padL - 6, yy);
+    }
+    // x labels (elapsed time)
+    const x0 = this.o.x0 || 0;
+    const totalSecs = span;
+    const tstep = [10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600].find(s => totalSecs / s <= 5) || 7200;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    if (this.o.relative) {
+      for (let rel = 0; rel >= -totalSecs; rel -= tstep) {
+        ctx.textAlign = rel === 0 ? 'right' : 'center';
+        ctx.fillText(rel === 0 ? 'now' : `${rel} s`, x(totalSecs + rel), H - padB + 5);
+      }
+    } else {
+      for (let t = Math.ceil(x0 / tstep) * tstep; t - x0 <= totalSecs; t += tstep) {
+        ctx.textAlign = t - x0 === 0 ? 'left' : 'center';
+        ctx.fillText(fmtDur(t), x(t - x0), H - padB + 5);
+      }
+    }
+    // line (gaps where data is missing)
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath();
+    const bucket = Math.max(1, Math.floor(n / pw));
+    let pen = false;
+    for (let i = 0; i < n; i += bucket) {
+      let s = 0, k = 0;
+      for (let j = i; j < Math.min(n, i + bucket); j++) if (data[j] != null) { s += data[j]; k++; }
+      if (!k) { pen = false; continue; }
+      const xx = x(i + (Math.min(n, i + bucket) - i - 1) / 2), yy = y(s / k);
+      if (pen) ctx.lineTo(xx, yy); else { ctx.moveTo(xx, yy); pen = true; }
+    }
+    ctx.stroke();
+    // average reference line
+    if (this.o.avg != null && isFinite(this.o.avg)) {
+      const yy = y(this.o.avg);
+      ctx.save();
+      ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5; ctx.strokeStyle = textSec;
+      ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(W - padR, yy); ctx.stroke();
+      ctx.restore();
+      const label = `avg ${fmtNum(this.o.avg, this.o.decimals)}`;
+      const tw = ctx.measureText(label).width;
+      ctx.fillStyle = surface; ctx.globalAlpha = 0.85;
+      ctx.fillRect(W - padR - tw - 6, yy - 16, tw + 8, 14);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = textSec; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+      ctx.fillText(label, W - padR, yy - 3);
+    }
+    // hover crosshair
+    if (this.hoverX != null && this.hoverX >= padL - 4) {
+      const i = Math.max(0, Math.min(n - 1, Math.round((this.hoverX - padL) / pw * span)));
+      const v = data[i];
+      const xx = x(i);
+      ctx.strokeStyle = textSec; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(Math.round(xx) + 0.5, padT); ctx.lineTo(Math.round(xx) + 0.5, padT + ph); ctx.stroke();
+      if (v != null) {
+        ctx.fillStyle = color; ctx.strokeStyle = surface; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(xx, y(v), 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      const when = this.o.relative ? `${i - span} s` : fmtDur(x0 + i);
+      this.tip.textContent = `${when} · ${v == null ? 'no data' : fmtNum(v, this.o.decimals) + ' ' + this.o.unit}`;
+      this.tip.style.display = 'block';
+      const tw = this.tip.offsetWidth;
+      this.tip.style.left = Math.max(0, Math.min(W - tw, xx - tw / 2)) + 'px';
+      this.tip.style.top = '-6px';
+    } else {
+      this.tip.style.display = 'none';
+    }
+  }
+}
+function niceStep(raw) {
+  const p = 10 ** Math.floor(Math.log10(Math.max(raw, 1e-9)));
+  const m = raw / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+}
+
+/* =====================================================================
+   Ride screen rendering
+   ===================================================================== */
+const liveChart = new LineChart($('#liveChart'), { unit: 'W', colorVar: '--series-power', span: 120, minMax: 100, relative: true });
+
+function renderLive() {
+  const p = curPower(), c = curCadence(), s = curSpeed(), h = curHr();
+  $('#mPower').textContent = p == null ? '--' : Math.round(p);
+  $('#mCad').textContent = c == null ? '--' : Math.round(c);
+  $('#mSpeed').textContent = s == null ? '--' : s.toFixed(1);
+  $('#mHr').textContent = h == null ? '--' : h;
+  const r = Rec.ride;
+  if (r) {
+    const S = r.samples;
+    $('#mTime').textContent = fmtDur(r.elapsed);
+    $('#mDist').textContent = fmtKm(r.dist);
+    $('#mKcal').textContent = Math.round(Rec.kcalNow());
+    $('#mKcalSub').textContent = (settings.calSource === 'bike' && r.bikeEnergySeen) ? 'kcal (console)' : 'kcal (from watts)';
+    $('#mPowerSub').textContent = `avg ${fmtNum(mean(S.p))} · max ${fmtNum(maxOf(S.p))}`;
+    const ac = mean(S.c.map(v => (v > 0 ? v : null)));
+    $('#mCadSub').textContent = ac == null ? '' : `avg ${Math.round(ac)}`;
+    const ah = mean(S.h);
+    $('#mHrSub').textContent = ah == null ? '' : `avg ${Math.round(ah)}`;
+    const lapStart = r.laps[r.laps.length - 1];
+    $('#mLap').textContent = r.laps.length > 1 ? `lap ${r.laps.length}: ${fmtDur(S.p.length - lapStart)}` : '';
+  } else {
+    $('#mTime').textContent = '00:00';
+    $('#mDist').textContent = '0.00';
+    $('#mKcal').textContent = '0';
+    $('#mKcalSub').textContent = 'kcal';
+    $('#mPowerSub').textContent = 'avg -- · max --';
+    $('#mCadSub').textContent = ''; $('#mHrSub').textContent = ''; $('#mLap').textContent = '';
+  }
+}
+
+const liveBuffer = [];
+function pushLiveBuffer() {
+  liveBuffer.push(curPower());
+  if (liveBuffer.length > 120) liveBuffer.shift();
+  if (document.visibilityState === 'visible' && $('#view-ride').classList.contains('active')) {
+    liveChart.set(Array(120 - liveBuffer.length).fill(null).concat(liveBuffer), { x0: 0, span: 120 });
+  }
+}
+
+function renderControls() {
+  const st = Rec.state;
+  const el = $('#controls');
+  const label = $('#recState');
+  label.classList.toggle('rec', st === 'recording');
+  if (st === 'recording') {
+    label.textContent = '● Recording';
+    el.innerHTML = `<button data-act="pause">Pause</button><button data-act="lap">Lap</button><button class="good" data-act="finish">Finish</button>`;
+  } else if (st === 'paused') {
+    label.textContent = 'Paused';
+    el.innerHTML = `<button class="primary" data-act="resume">Resume</button><button class="good" data-act="finish">Finish</button><button class="danger" data-act="discard">Discard</button>`;
+  } else if (st === 'armed') {
+    label.textContent = 'Ready: recording starts when you pedal';
+    el.innerHTML = `<button class="primary" data-act="start">Start now</button>`;
+  } else {
+    label.textContent = Bike.state === 'on' ? 'Not recording' : 'Connect the bike, or start recording anyway';
+    el.innerHTML = `<button class="primary" data-act="start">Start</button>`;
+  }
+  renderLiveLaps();
+}
+
+function renderLiveLaps() {
+  const r = Rec.ride, box = $('#liveLaps');
+  if (!r || r.laps.length < 2) { box.innerHTML = ''; return; }
+  const laps = lapSummaries(r);
+  box.innerHTML = `<h3>Laps</h3><div class="card">${lapTable(laps)}</div>`;
+}
+function lapTable(laps) {
+  return `<table><thead><tr><th>Lap</th><th>Time</th><th>km</th><th>kcal</th><th>Avg W</th><th>Max W</th><th>rpm</th></tr></thead><tbody>${
+    laps.map(l => `<tr><td>${l.n}</td><td>${fmtDur(l.secs)}</td><td>${fmtKm(l.dist)}</td><td>${fmtNum(l.kcal)}</td><td>${fmtNum(l.avgP)}</td><td>${fmtNum(l.maxP)}</td><td>${fmtNum(l.avgC)}</td></tr>`).join('')
+  }</tbody></table>`;
+}
+
+/* =====================================================================
+   History, detail, records
+   ===================================================================== */
+async function renderHistory() {
+  const rides = await Store.list();
+  const real = rides.filter(r => !r.demo);
+  const now = new Date();
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7)).getTime();
+  const month1 = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  const tot = list => list.reduce((a, r) => ({ n: a.n + 1, t: a.t + r.elapsed, d: a.d + r.dist, k: a.k + (r.kcal || 0) }), { n: 0, t: 0, d: 0, k: 0 });
+  const blocks = [['This week', tot(real.filter(r => r.start >= monday))], ['This month', tot(real.filter(r => r.start >= month1))], ['All time', tot(real)]];
+  $('#totals').innerHTML = blocks.map(([name, t]) => `<div class="tile"><div class="label">${name}</div><div class="value">${t.n} <span class="unit">ride${t.n === 1 ? '' : 's'}</span></div><div class="sub">${fmtDur(t.t)} · ${fmtKm(t.d)} km · ${Math.round(t.k)} kcal</div></div>`).join('');
+  $('#rideList').innerHTML = rides.length ? rides.map(r => `
+    <div class="ride-item" data-ride="${esc(r.id)}">
+      <div class="when">${esc(fmtWhen(r.start))}${r.demo ? '<span class="badge">demo</span>' : ''}${r.healthSentAt ? '<span class="badge">in Health</span>' : ''}</div>
+      <div class="big">${fmtNum(r.stats && r.stats.avgPower)}<span class="unit">W avg</span></div>
+      <div class="nums">${fmtDur(r.elapsed)} · ${fmtKm(r.dist)} km · ${Math.round(r.kcal || 0)} kcal</div>
+    </div>`).join('') : '<div class="muted">No rides yet. Connect the bike on the Ride tab and start pedalling.</div>';
+}
+
+let currentRide = null;
+const detailCharts = {};
+async function renderDetail(id) {
+  const ride = await Store.get(id);
+  if (!ride) { location.hash = '#history'; return; }
+  currentRide = ride;
+  const st = ride.stats || computeStats(ride.samples, ride.elapsed, ride.dist);
+  $('#dTitle').textContent = fmtWhen(ride.start) + (ride.demo ? ' (demo)' : '');
+  $('#dSource').textContent = ride.device ? `from ${ride.device}` : '';
+  const tile = (label, value, unit, sub) => `<div class="tile"><div class="label">${label}</div><div class="value">${value}${unit ? `<span class="unit">${unit}</span>` : ''}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
+  $('#dTiles').innerHTML = [
+    tile('Time', fmtDur(ride.elapsed)),
+    tile('Distance', fmtKm(ride.dist), 'km'),
+    tile('Calories', Math.round(ride.kcal || 0), 'kcal', ride.kcalSource === 'console' ? 'console' : 'from watts'),
+    tile('Avg power', fmtNum(st.avgPower), 'W', `max ${fmtNum(st.maxPower)} W`),
+    tile('Avg cadence', fmtNum(st.avgCadence), 'rpm', `max ${fmtNum(st.maxCadence)}`),
+    tile('Avg speed', fmtNum(st.avgSpeed, 1), 'km/h', `max ${fmtNum(st.maxSpeed, 1)}`),
+    tile('Heart rate', fmtNum(st.avgHr), 'bpm', st.maxHr ? `max ${st.maxHr}` : 'no strap'),
+    tile('Work', fmtNum(st.work), 'kJ', 'watts × time'),
+  ].join('');
+
+  const S = ride.samples;
+  const specs = [
+    ['p', 'Power', 'W', '--series-power', st.avgPower, 0, 100],
+    ['c', 'Cadence', 'rpm', '--series-cadence', st.avgCadence, 0, 40],
+    ['s', 'Speed', 'km/h', '--series-speed', S.s.length ? mean(S.s) : null, 1, 10],
+    ['h', 'Heart rate', 'bpm', '--series-hr', st.avgHr, 0, 100],
+  ];
+  const box = $('#dCharts');
+  box.innerHTML = '';
+  for (const [k, name, unit, colorVar, avg, dec, minMax] of specs) {
+    if (k === 'h' && maxOf(S.h) == null) continue;
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `<div class="chart-title"><span><b>${name}</b></span><span>${unit}</span></div><div class="chart-wrap"><canvas></canvas></div>`;
+    box.appendChild(wrap);
+    const ch = new LineChart(wrap.querySelector('canvas'), { unit, colorVar, avg, decimals: dec, minMax });
+    ch.set(S[k], { span: S[k].length });
+    detailCharts[k] = ch;
+  }
+
+  const laps = lapSummaries(ride);
+  $('#dLaps').innerHTML = laps.length > 1 ? lapTable(laps) : lapTable(perMinuteSplits(ride)).replace('<th>Lap</th>', '<th>Minute</th>');
+
+  $('#dBests').innerHTML = bestsTable(st);
+  $('#dNotes').value = ride.notes || '';
+  $('#dHealthNote').textContent = ride.healthSentAt ? `Sent to Health on ${fmtWhen(ride.healthSentAt)}.` : 'Needs the one-time Shortcut from Settings.';
+}
+function perMinuteSplits(ride) {
+  const copy = Object.assign({}, ride, { laps: [] });
+  for (let i = 0; i < ride.samples.p.length; i += 60) copy.laps.push(i);
+  return lapSummaries(copy);
+}
+function bestsTable(st) {
+  const rows = [];
+  for (const w of PEAK_WINDOWS) if (st.peaks && st.peaks[w] != null) rows.push([`Best ${w < 60 ? w + ' s' : w / 60 + ' min'} power`, `${st.peaks[w]} W`]);
+  for (const k of FASTEST_KCAL) { const v = st.fastest && st.fastest['kcal' + k]; if (v != null) rows.push([`Fastest ${k} kcal`, fmtDur(v)]); }
+  for (const m of FASTEST_M) { const v = st.fastest && st.fastest['m' + m]; if (v != null) rows.push([`Fastest ${m / 1000} km`, fmtDur(v)]); }
+  if (!rows.length) return '<div class="muted">Ride a bit longer to get best efforts.</div>';
+  return `<table><tbody>${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table>`;
+}
+
+async function renderRecords() {
+  const rides = (await Store.list()).filter(r => !r.demo && r.stats);
+  const body = $('#recordsBody');
+  if (!rides.length) { body.innerHTML = '<div class="muted">Records appear after your first saved ride.</div>'; return; }
+  const best = (getter, lower) => {
+    let b = null;
+    for (const r of rides) { const v = getter(r); if (v == null) continue; if (!b || (lower ? v < b.v : v > b.v)) b = { v, r }; }
+    return b;
+  };
+  const rows = [];
+  for (const w of PEAK_WINDOWS) { const b = best(r => r.stats.peaks && r.stats.peaks[w]); if (b) rows.push([`Best ${w < 60 ? w + ' s' : w / 60 + ' min'} power`, `${b.v} W`, b.r]); }
+  for (const k of FASTEST_KCAL) { const b = best(r => r.stats.fastest && r.stats.fastest['kcal' + k], true); if (b) rows.push([`Fastest ${k} kcal`, fmtDur(b.v), b.r]); }
+  for (const m of FASTEST_M) { const b = best(r => r.stats.fastest && r.stats.fastest['m' + m], true); if (b) rows.push([`Fastest ${m / 1000} km`, fmtDur(b.v), b.r]); }
+  const lg = best(r => r.elapsed); if (lg) rows.push(['Longest ride', fmtDur(lg.v), lg.r]);
+  const ld = best(r => r.dist); if (ld) rows.push(['Longest distance', `${fmtKm(ld.v)} km`, ld.r]);
+  const mk = best(r => r.kcal); if (mk) rows.push(['Most calories', `${Math.round(mk.v)} kcal`, mk.r]);
+  const mp = best(r => r.stats.maxPower); if (mp) rows.push(['Highest watts', `${mp.v} W`, mp.r]);
+  body.innerHTML = `<div class="card"><table><thead><tr><th>Record</th><th>Best</th><th>Date</th></tr></thead><tbody>${
+    rows.map(([a, b, r]) => `<tr class="click" data-ride="${esc(r.id)}"><td>${a}</td><td><b>${b}</b></td><td class="muted">${esc(fmtDay(r.start))}</td></tr>`).join('')
+  }</tbody></table></div><p class="muted small-text">Demo rides are left out. Tap a record to open its ride.</p>`;
+}
+
+/* =====================================================================
+   Export: CSV, TCX, backup; Apple Health hand-off
+   ===================================================================== */
+function fileStamp(ts) { return localStamp(ts).replace(/[: ]/g, '-').slice(0, 16); }
+function rideCsv(ride) {
+  const S = ride.samples;
+  const lines = ['time_s,clock,power_w,cadence_rpm,speed_kmh,heart_rate_bpm,distance_m,calories_kcal'];
+  for (let i = 0; i < S.p.length; i++) {
+    const v = x => (x == null ? '' : x);
+    lines.push([i + 1, localStamp(sampleWallTime(ride, i)), v(S.p[i]), v(S.c[i]), v(S.s[i]), v(S.h[i]), v(S.d[i]), v(S.e[i])].join(','));
+  }
+  return lines.join('\n');
+}
+function rideTcx(ride) {
+  const S = ride.samples, st = ride.stats || {};
+  const iso = ts => new Date(ts).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const pts = [];
+  for (let i = 0; i < S.p.length; i++) {
+    let tp = `<Trackpoint><Time>${iso(sampleWallTime(ride, i))}</Time><DistanceMeters>${(S.d[i] || 0).toFixed(1)}</DistanceMeters>`;
+    if (S.h[i]) tp += `<HeartRateBpm><Value>${Math.round(S.h[i])}</Value></HeartRateBpm>`;
+    if (S.c[i] != null) tp += `<Cadence>${Math.min(254, Math.round(S.c[i]))}</Cadence>`;
+    tp += '<Extensions><ns3:TPX>';
+    if (S.s[i] != null) tp += `<ns3:Speed>${(S.s[i] / 3.6).toFixed(2)}</ns3:Speed>`;
+    if (S.p[i] != null) tp += `<ns3:Watts>${Math.round(S.p[i])}</ns3:Watts>`;
+    tp += '</ns3:TPX></Extensions></Trackpoint>';
+    pts.push(tp);
+  }
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2">
+<Activities><Activity Sport="Biking"><Id>${iso(ride.start)}</Id>
+<Lap StartTime="${iso(ride.start)}"><TotalTimeSeconds>${Math.round(ride.elapsed)}</TotalTimeSeconds><DistanceMeters>${(ride.dist || 0).toFixed(1)}</DistanceMeters>${st.maxSpeed ? `<MaximumSpeed>${(st.maxSpeed / 3.6).toFixed(2)}</MaximumSpeed>` : ''}<Calories>${Math.round(ride.kcal || 0)}</Calories>${st.avgHr ? `<AverageHeartRateBpm><Value>${Math.round(st.avgHr)}</Value></AverageHeartRateBpm>` : ''}${st.maxHr ? `<MaximumHeartRateBpm><Value>${Math.round(st.maxHr)}</Value></MaximumHeartRateBpm>` : ''}<Intensity>Active</Intensity>${st.avgCadence ? `<Cadence>${Math.min(254, Math.round(st.avgCadence))}</Cadence>` : ''}<TriggerMethod>Manual</TriggerMethod>
+<Track>
+${pts.join('\n')}
+</Track></Lap>
+<Notes>${esc('Rogue Echo Bike (Echo Log)' + (ride.notes ? ': ' + ride.notes : ''))}</Notes>
+<Creator xsi:type="Device_t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><Name>Echo Log</Name><UnitId>0</UnitId><ProductID>0</ProductID></Creator>
+</Activity></Activities></TrainingCenterDatabase>`;
+}
+async function deliverFile(name, text, mime) {
+  const blob = new Blob([text], { type: mime });
+  try {
+    const file = new File([blob], name, { type: mime });
+    if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: name });
+      return;
+    }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+function copyText(text) {
+  let ok = false;
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+    ok = document.execCommand('copy');
+    ta.remove();
+  } catch (e) { /* fall through */ }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(() => {});
+  return ok;
+}
+function healthPayload(ride) {
+  const st = ride.stats || {};
+  return JSON.stringify({
+    type: 'Cycling',
+    start: localStamp(ride.start),
+    end: localStamp(ride.end || ride.start + ride.elapsed * 1000),
+    minutes: Math.round(ride.elapsed / 60 * 100) / 100,
+    kcal: Math.round(ride.kcal || 0),
+    km: Math.round((ride.dist || 0)) / 1000,
+    avgWatts: st.avgPower == null ? 0 : Math.round(st.avgPower),
+    avgCadence: st.avgCadence == null ? 0 : Math.round(st.avgCadence),
+  });
+}
+function sendToHealth() {
+  const ride = currentRide;
+  if (!ride) return;
+  // Copy first, inside the tap, so iOS allows the clipboard write.
+  copyText(healthPayload(ride));
+  ride.healthSentAt = Date.now();
+  Store.putSummary(ride).catch(() => {});
+  $('#dHealthNote').textContent = 'Copied. Opening Shortcuts…';
+  setTimeout(() => { location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(settings.shortcutName); }, 150);
+}
+async function exportBackup() {
+  const list = await Store.list();
+  const rides = [];
+  for (const r of list) rides.push(await Store.get(r.id));
+  await deliverFile(`echo-log-backup-${fileStamp(Date.now())}.json`, JSON.stringify({ app: 'echo-log', version: 1, exported: Date.now(), rides }), 'application/json');
+}
+async function importBackup(file) {
+  try {
+    const data = JSON.parse(await file.text());
+    const rides = Array.isArray(data) ? data : data.rides;
+    if (!Array.isArray(rides)) throw new Error('not an Echo Log backup');
+    let n = 0;
+    for (const r of rides) if (r && r.id && r.samples) { await Store.put(r); n++; }
+    toast(`Imported ${n} ride${n === 1 ? '' : 's'}`);
+    renderHistory();
+  } catch (e) { toast('Import failed: ' + e.message); }
+}
+
+/* =====================================================================
+   Debug panel
+   ===================================================================== */
+function debugText() {
+  return [
+    `Echo Log ${VERSION}`,
+    `Browser: ${navigator.userAgent}`,
+    `Bluetooth API: ${haveBluetooth() ? 'yes' : 'no'}`,
+    `Bike: ${Bike.demoTimer ? 'demo' : (Bike.device && Bike.device.name) || 'none'} (${Bike.state})`,
+    `Packets: ${live.packets}`,
+    `Last packet: ${live.lastHex}`,
+    `Parsed: ${JSON.stringify(live.lastParsed)}`,
+    `Machine features: ${live.features || 'n/a'}`,
+    `Console distance seen: ${live.haveBikeDist}, console calories seen: ${live.haveBikeEnergy}`,
+    `Status log:\n  ${live.statusLog.join('\n  ') || 'none'}`,
+  ].join('\n');
+}
+
+/* =====================================================================
+   Router, events, start-up
+   ===================================================================== */
+function route() {
+  const h = location.hash.replace(/^#/, '') || 'ride';
+  const [view, id] = h.split('/');
+  let target = view;
+  if (view === 'ride' && id) target = 'detail';
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + target));
+  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('active', a.dataset.tab === (target === 'detail' ? 'history' : target)));
+  if (target === 'history') renderHistory();
+  if (target === 'detail') renderDetail(id);
+  if (target === 'records') renderRecords();
+  if (target === 'settings') { $('#debug').textContent = debugText(); }
+  if (target === 'ride') liveChart.draw();
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+
+document.addEventListener('click', e => {
+  const item = e.target.closest('[data-ride]');
+  if (item) { location.hash = '#ride/' + item.dataset.ride; return; }
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const act = btn.dataset.act;
+  switch (act) {
+    case 'bike': (Bike.state === 'off') ? connectBike(false) : disconnectBike(); renderControls(); break;
+    case 'bikeAll': connectBike(true); break;
+    case 'hr': (Strap.state === 'off') ? connectStrap() : disconnectStrap(); break;
+    case 'demo': startDemo(); location.hash = '#ride'; break;
+    case 'start': Rec.start(); break;
+    case 'pause': Rec.pause(); break;
+    case 'resume': Rec.resume(); break;
+    case 'lap': Rec.lap(); break;
+    case 'finish': Rec.finish(); break;
+    case 'discard': ask('Discard this ride?', 'Discard').then(ok => { if (ok) Rec.discard(); }); break;
+    case 'back': location.hash = '#history'; break;
+    case 'health': sendToHealth(); break;
+    case 'csv': if (currentRide) deliverFile(`echo-ride-${fileStamp(currentRide.start)}.csv`, rideCsv(currentRide), 'text/csv'); break;
+    case 'tcx': if (currentRide) deliverFile(`echo-ride-${fileStamp(currentRide.start)}.tcx`, rideTcx(currentRide), 'application/vnd.garmin.tcx+xml'); break;
+    case 'delete':
+      if (currentRide) ask('Delete this ride for good?', 'Delete').then(ok => ok && Store.del(currentRide.id).then(() => { toast('Deleted'); location.hash = '#history'; }));
+      break;
+    case 'backup': exportBackup(); break;
+    case 'restore': $('#restoreFile').click(); break;
+    case 'copyDebug': copyText(debugText()); toast('Copied debug info'); break;
+    case 'recoverSave': recoverDraft(true); break;
+    case 'recoverDiscard': recoverDraft(false); break;
+  }
+});
+$('#restoreFile').addEventListener('change', e => { if (e.target.files[0]) importBackup(e.target.files[0]); e.target.value = ''; });
+$('#dNotes').addEventListener('change', () => {
+  if (!currentRide) return;
+  currentRide.notes = $('#dNotes').value;
+  Store.putSummary(currentRide).then(() => toast('Note saved'));
+});
+
+function bindSetting(id, key, kind) {
+  const el = $(id);
+  if (kind === 'check') el.checked = !!settings[key]; else el.value = settings[key];
+  el.addEventListener('change', () => {
+    settings[key] = kind === 'check' ? el.checked : el.value.trim() || settings[key];
+    saveSettings();
+    if (key === 'autoStart' && Rec.state === 'armed' && !settings.autoStart) { Rec.state = 'idle'; renderControls(); }
+    if (key === 'keepAwake') keepAwake(Bike.state === 'on');
+  });
+}
+bindSetting('#sAutoStart', 'autoStart', 'check');
+bindSetting('#sFollow', 'followConsole', 'check');
+bindSetting('#sAwake', 'keepAwake', 'check');
+bindSetting('#sCal', 'calSource', 'value');
+bindSetting('#sShortcut', 'shortcutName', 'value');
+
+/* An unfinished ride (page closed or crashed) can be saved on next open. */
+function checkDraft() {
+  const raw = localStorage.getItem(DRAFT_KEY);
+  if (!raw) return;
+  try {
+    const d = JSON.parse(raw);
+    if (!d || !d.samples || d.samples.p.length < 10) { localStorage.removeItem(DRAFT_KEY); return; }
+    const b = $('#recovery');
+    b.innerHTML = `Unfinished ride from ${esc(fmtWhen(d.start))} (${fmtDur(d.elapsed)}). <div class="row" style="margin-top:8px"><button class="small good" data-act="recoverSave">Save it</button><button class="small" data-act="recoverDiscard">Discard</button></div>`;
+    b.classList.remove('hidden');
+  } catch (e) { localStorage.removeItem(DRAFT_KEY); }
+}
+async function recoverDraft(save) {
+  const raw = localStorage.getItem(DRAFT_KEY);
+  $('#recovery').classList.add('hidden');
+  if (!raw) return;
+  localStorage.removeItem(DRAFT_KEY);
+  if (!save) return;
+  const ride = JSON.parse(raw);
+  trimTrailingIdle(ride);
+  finalizeRide(ride);
+  await Store.put(ride);
+  toast('Ride saved');
+}
+
+// Main clock: one tick a second.
+setInterval(() => {
+  Rec.tick();
+  if (Rec.rearmWhenStill && Rec.state === 'idle' && Rec.stillSince && Date.now() - Rec.stillSince > 4000) {
+    Rec.rearmWhenStill = false;
+    if (settings.autoStart && Bike.state === 'on') { Rec.state = 'armed'; renderControls(); }
+  }
+  pushLiveBuffer();
+  renderLive();
+  if (Rec.ride && Rec.ride.laps.length > 1) renderLiveLaps();
+  if ($('#view-settings').classList.contains('active')) $('#debug').textContent = debugText();
+}, 1000);
+
+$('#ver').textContent = VERSION;
+if (!haveBluetooth()) $('#nobt').classList.remove('hidden');
+setBikeState('off');
+setStrapState('off');
+renderControls();
+renderLive();
+checkDraft();
+route();
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+window.EchoLog = { parseIndoorBikeData, buildIndoorBikeData, computeStats, fastestTo, peakAvg, Rec, Store, live };
+</script>
+</body>
+</html>
