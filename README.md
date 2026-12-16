@@ -11,5 +11,6 @@ The Echo Bike V3 console speaks the standard Bluetooth Fitness Machine Service (
 - **Apple Health:** "Send to Apple Health" copies the ride to the clipboard and runs an Apple Shortcut that logs a workout. Setup steps are in the app's Settings.
 - **Demo:** "Try the demo bike" runs a simulated bike through the same FTMS parser.
 - **Ghost race:** tap "Ghost" under the ride status to race your last ride, your best ride, or any saved ride, on distance or calories. The live power chart shows you and the ghost in two colours, and the ride summary shows who won.
+- **Heart-rate zones:** set your max heart rate (or your age) in Settings. The heart-rate tile shows your zone live, and each ride summary shows time in zones 1 to 5.
 
 Single file (`index.html`), no build step, no external libraries.

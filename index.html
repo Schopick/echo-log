@@ -25,6 +25,7 @@
   --series-speed: #00a888;
   --series-hr: #eb6263;
   --cmp-you: #338ced;
+  --z1: #9e2225; --z2: #c73838; --z3: #ed5350; --z4: #ff7f78; --z5: #ffaea6;
   --cmp-ghost: #e76624;
   --good: #0aac23;
   --warning: #fbb315;
@@ -47,6 +48,7 @@
     --series-speed: #00b894;
     --series-hr: #ec4647;
     --cmp-you: #257de0;
+    --z1: #f08f87; --z2: #e96963; --z3: #db4241; --z4: #bc2c30; --z5: #9b1e22;
     --cmp-ghost: #f47230;
     --good: #006c10;
   }
@@ -328,6 +330,23 @@ html[data-theme="matrix"] .race-gap { text-shadow: 0 0 8px currentColor; }
 html.land #view-ride > #raceCard { grid-column: 1; margin: 0; }
 html.land #view-ride > .ghost-row { grid-column: 1; margin: 0; }
 html.land #view-ride > .tiles { grid-row: span 5; }
+.hr-tile { position: relative; overflow: hidden; }
+.zbar { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+.hr-tile .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zbar i { opacity: .25; }
+.zbar i.on { opacity: 1; }
+.zbar i:nth-child(1), .zfill.z1 { background: var(--z1); }
+.zbar i:nth-child(2), .zfill.z2 { background: var(--z2); }
+.zbar i:nth-child(3), .zfill.z3 { background: var(--z3); }
+.zbar i:nth-child(4), .zfill.z4 { background: var(--z4); }
+.zbar i:nth-child(5), .zfill.z5 { background: var(--z5); }
+.zfill.z0 { background: var(--text-secondary); opacity: .5; }
+.zones { display: grid; gap: 10px; }
+.zrow { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: baseline; font-size: 14px; }
+.zrow small { color: var(--text-secondary); font-size: 12px; }
+.zrow .zt { font-variant-numeric: tabular-nums; text-align: right; }
+.ztrack { grid-column: 1 / -1; height: 10px; }
+.zfill { display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; }
 .hidden { display: none !important; }
 </style>
 </head>
@@ -381,7 +400,7 @@ html.land #view-ride > .tiles { grid-row: span 5; }
     <div class="tile"><div class="label">Distance</div><div class="value"><span id="mDist">0.00</span><span class="unit">km</span></div></div>
     <div class="tile"><div class="label">Cadence</div><div class="value"><span id="mCad">--</span><span class="unit">rpm</span></div><div class="sub" id="mCadSub"></div></div>
     <div class="tile"><div class="label">Speed</div><div class="value"><span id="mSpeed">--</span><span class="unit">km/h</span></div></div>
-    <div class="tile"><div class="label">Heart rate</div><div class="value"><span id="mHr">--</span><span class="unit">bpm</span></div><div class="sub" id="mHrSub"></div></div>
+    <div class="tile hr-tile"><div class="label">Heart rate</div><div class="value"><span id="mHr">--</span><span class="unit">bpm</span></div><div class="sub" id="mHrSub"></div><div class="zbar hidden" id="mZbar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
   </div>
 
   <div class="state" id="recState">Not recording</div>
@@ -424,6 +443,11 @@ html.land #view-ride > .tiles { grid-row: span 5; }
 
   <h3>Totals</h3>
   <div class="tiles" id="dTiles"></div>
+
+  <div id="dZonesWrap" class="hidden">
+    <h3>Heart-rate zones</h3>
+    <div class="card"><div class="zones" id="dZones"></div><div class="muted small-text" id="dZonesNote" style="margin-top:10px"></div></div>
+  </div>
 
   <h3>Charts</h3>
   <div class="card stack" id="dCharts"></div>
@@ -469,7 +493,8 @@ html.land #view-ride > .tiles { grid-row: span 5; }
     <label class="setting"><span><span>Keep the screen on</span><div class="desc">While connected.</div></span><input type="checkbox" id="sAwake"></label>
     <label class="setting"><span><span>Connect heart rate with the bike</span><div class="desc">After the bike connects, the app connects your Fitbit (or strap) too.</div></span><input type="checkbox" id="sAutoHr"></label>
     <label class="setting"><span><span>Bike gone: let go after</span><div class="desc">Minutes without the bike before the app disconnects heart rate and saves the ride.</div></span><span style="white-space:nowrap"><input type="number" id="sHrTimeout" inputmode="numeric" min="1" max="120" style="width:64px"> min</span></label>
-    <label class="setting"><span><span>Max heart rate</span><div class="desc">Shows heart rate as a % of your max in the splits. Leave blank to show bpm only.</div></span><input type="number" id="sMaxHr" inputmode="numeric" min="100" max="230" placeholder="e.g. 185" style="width:90px"></label>
+    <label class="setting"><span><span>Max heart rate</span><div class="desc">Sets your heart-rate zones and the % of max in the splits. Leave blank to estimate it from your age.</div></span><input type="number" id="sMaxHr" inputmode="numeric" min="100" max="230" placeholder="e.g. 185" style="width:90px"></label>
+    <label class="setting"><span><span>Age</span><div class="desc" id="sAgeDesc">Used only to estimate max heart rate (208 − 0.7 × age) when you leave it blank.</div></span><input type="number" id="sAge" inputmode="numeric" min="10" max="100" style="width:90px"></label>
     <label class="setting"><span><span>Calories</span><div class="desc">Console number, or an estimate from the work you did (watts × time, 24 % efficiency). The console's is usually higher.</div></span>
       <select id="sCal"><option value="bike">Console</option><option value="work">From watts</option></select></label>
   </div>
@@ -534,7 +559,7 @@ html.land #view-ride > .tiles { grid-row: span 5; }
 
 <script>
 'use strict';
-const VERSION = '1.5.0';
+const VERSION = '1.6.0';
 
 /* =====================================================================
    Helpers
@@ -596,6 +621,7 @@ const settings = Object.assign({
   calSource: 'bike',
   shortcutName: 'Echo Bike to Health',
   maxHr: '',
+  age: '',
   splitMode: 'auto',
   autoHr: true,
   hrTimeoutMin: 15,
@@ -1604,6 +1630,68 @@ function niceStep(raw) {
 }
 
 /* =====================================================================
+   Heart-rate zones: % of max heart rate (5 zones from 50 %).
+   ===================================================================== */
+const ZONES = [
+  { z: 1, lo: 50, name: 'Very light' },
+  { z: 2, lo: 60, name: 'Light' },
+  { z: 3, lo: 70, name: 'Moderate' },
+  { z: 4, lo: 80, name: 'Hard' },
+  { z: 5, lo: 90, name: 'Max' },
+];
+/* Max heart rate: the one in Settings, else 208 - 0.7 x age (Tanaka), else null. */
+function maxHr() {
+  const m = parseInt(settings.maxHr, 10);
+  if (m >= 100 && m <= 230) return m;
+  const a = parseInt(settings.age, 10);
+  return a >= 10 && a <= 100 ? Math.round(208 - 0.7 * a) : null;
+}
+function hrZone(bpm, max = maxHr()) {
+  if (!bpm || !max) return null;
+  const pct = bpm / max * 100;
+  let z = 0;
+  for (const Z of ZONES) if (pct >= Z.lo) z = Z.z;
+  return { z, pct };
+}
+/* Seconds in each zone; index 0 is below zone 1. */
+function zoneTimes(h, max = maxHr()) {
+  const t = [0, 0, 0, 0, 0, 0];
+  if (!max) return t;
+  for (const v of h) if (v) t[hrZone(v, max).z]++;
+  return t;
+}
+function renderZones(ride) {
+  const wrap = $('#dZonesWrap');
+  const S = ride.samples;
+  if (maxOf(S.h) == null) { wrap.classList.add('hidden'); return; }
+  wrap.classList.remove('hidden');
+  const max = maxHr();
+  if (!max) {
+    $('#dZones').innerHTML = '';
+    $('#dZonesNote').innerHTML = 'Set your max heart rate or your age in <a href="#settings">Settings</a> to see time in each zone.';
+    return;
+  }
+  const t = zoneTimes(S.h, max);
+  const total = t.reduce((a, b) => a + b, 0) || 1;
+  const top = Math.max(...t) || 1;
+  const bpm = pct => Math.round(max * pct / 100);
+  const row = (z, label, range, secs) => `<div class="zrow"><span><b>${label}</b> <small>${range}</small></span><span class="zt">${fmtDur(secs)} · ${Math.round(secs / total * 100)}%</span><div class="ztrack"><i class="zfill z${z}" style="width:${secs / top * 100}%"></i></div></div>`;
+  const rows = ZONES.slice().reverse().map(Z => row(Z.z, `Z${Z.z} ${Z.name}`, Z.z === 5 ? `${bpm(90)}+ bpm` : `${bpm(Z.lo)}–${bpm(Z.lo + 10) - 1} bpm`, t[Z.z]));
+  if (t[0]) rows.push(row(0, 'Below Z1', `under ${bpm(50)} bpm`, t[0]));
+  $('#dZones').innerHTML = rows.join('');
+  const m = parseInt(settings.maxHr, 10) >= 100 ? 'your max' : 'max estimated from your age';
+  $('#dZonesNote').textContent = `Zones are % of ${m} (${max} bpm): Z1 50–60 %, Z2 60–70 %, Z3 70–80 %, Z4 80–90 %, Z5 90 %+.`;
+}
+function renderLiveZone(h) {
+  const zb = $('#mZbar');
+  const zi = hrZone(h);
+  zb.classList.toggle('hidden', !zi);
+  if (!zi) return '';
+  zb.querySelectorAll('i').forEach((el, i) => el.classList.toggle('on', i + 1 === zi.z));
+  return `${zi.z ? 'Z' + zi.z : '<Z1'} ${Math.round(zi.pct)}%`;
+}
+
+/* =====================================================================
    Ghost race: replay a past ride second by second.
    ===================================================================== */
 const Ghost = { ride: null };
@@ -1721,7 +1809,8 @@ function renderLive() {
     const ac = mean(S.c.map(v => (v > 0 ? v : null)));
     $('#mCadSub').textContent = ac == null ? '' : `avg ${Math.round(ac)}`;
     const ah = mean(S.h);
-    $('#mHrSub').textContent = ah == null ? '' : `avg ${Math.round(ah)}`;
+    const zt = renderLiveZone(h);
+    $('#mHrSub').textContent = [zt, ah == null ? '' : `avg ${Math.round(ah)}`].filter(Boolean).join(' · ');
     const lapStart = r.laps[r.laps.length - 1];
     $('#mLap').textContent = r.laps.length > 1 ? `lap ${r.laps.length}: ${fmtDur(S.p.length - lapStart)}` : '';
   } else {
@@ -1730,7 +1819,7 @@ function renderLive() {
     $('#mKcal').textContent = '0';
     $('#mKcalSub').textContent = 'kcal';
     $('#mPowerSub').textContent = 'avg -- · max --';
-    $('#mCadSub').textContent = ''; $('#mHrSub').textContent = ''; $('#mLap').textContent = '';
+    $('#mCadSub').textContent = ''; $('#mHrSub').textContent = renderLiveZone(h); $('#mLap').textContent = '';
   }
 }
 
@@ -1859,6 +1948,7 @@ async function renderDetail(id) {
   }
 
   renderSplits(ride);
+  renderZones(ride);
 
   $('#dBests').innerHTML = bestsTable(st);
   $('#dNotes').value = ride.notes || '';
@@ -1916,7 +2006,7 @@ function deltaHtml(v, avg) {
 }
 function hrHtml(avgH) {
   if (avgH == null) return '–';
-  const max = parseInt(settings.maxHr, 10);
+  const max = maxHr();
   const pct = max ? `<span class="delta">${Math.round(avgH / max * 100)}%</span>` : '';
   return `${Math.round(avgH)}${pct}`;
 }
@@ -2219,7 +2309,25 @@ $('#sRain').addEventListener('change', applyTheme);
     settings.maxHr = v >= 100 && v <= 230 ? v : '';
     el.value = settings.maxHr;
     saveSettings();
+    ageDesc();
   });
+}
+function ageDesc() {
+  const est = parseInt(settings.age, 10) >= 10 ? Math.round(208 - 0.7 * settings.age) : null;
+  $('#sAgeDesc').textContent = 'Used only to estimate max heart rate (208 − 0.7 × age) when you leave it blank.'
+    + (est ? (parseInt(settings.maxHr, 10) >= 100 ? ` Estimate: ${est} bpm (not used, max is set).` : ` Estimate in use: ${est} bpm.`) : '');
+}
+{
+  const el = $('#sAge');
+  el.value = settings.age || '';
+  el.addEventListener('change', () => {
+    const v = parseInt(el.value, 10);
+    settings.age = v >= 10 && v <= 100 ? v : '';
+    el.value = settings.age;
+    saveSettings();
+    ageDesc();
+  });
+  ageDesc();
 }
 
 /* An unfinished ride (page closed or crashed) can be saved on next open. */
