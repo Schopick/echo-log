@@ -24,6 +24,8 @@
   --series-cadence: #e76624;
   --series-speed: #00a888;
   --series-hr: #eb6263;
+  --cmp-you: #338ced;
+  --cmp-ghost: #e76624;
   --good: #0aac23;
   --warning: #fbb315;
   --critical: #dc3c3d;
@@ -44,6 +46,8 @@
     --series-cadence: #f47230;
     --series-speed: #00b894;
     --series-hr: #ec4647;
+    --cmp-you: #257de0;
+    --cmp-ghost: #f47230;
     --good: #006c10;
   }
 }
@@ -163,6 +167,7 @@ pre.debug { background: var(--surface-2); padding: 10px; border-radius: 10px; wh
 .modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; z-index: 30; padding: 20px; }
 .modal .card { max-width: 360px; width: 100%; }
 .modal .row { justify-content: flex-end; margin-top: 14px; }
+.modal .row.spread { justify-content: space-between; margin-top: 0; }
 .seg { display: flex; gap: 4px; background: var(--surface-2); border-radius: 10px; padding: 3px; margin-bottom: 10px; overflow-x: auto; }
 .seg button { flex: 1; padding: 7px 8px; font-size: 13px; border-radius: 8px; background: transparent; color: var(--text-secondary); white-space: nowrap; }
 .seg button.on { background: var(--surface-1); color: var(--text-primary); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
@@ -206,6 +211,8 @@ html[data-theme="matrix"] {
   --series-cadence: #a6ff4d;
   --series-speed: #00c46a;
   --series-hr: #ff4646;
+  --cmp-you: #00b83a;
+  --cmp-ghost: #9887ef;
   --good: #00ff41;
   --warning: #e6ff00;
   --critical: #ff4646;
@@ -280,7 +287,7 @@ html.land main { max-width: none; padding: 8px 14px; }
 html.land body { padding-bottom: 52px; }
 html.land nav.tabs a { padding: 6px 0 7px; font-size: 10px; }
 html.land nav.tabs svg { width: 18px; height: 18px; }
-html.land #view-ride.active { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 8px 14px; align-items: start; }
+html.land #view-ride.active { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); grid-auto-flow: row dense; gap: 8px 14px; align-items: start; }
 html.land #view-ride > #recovery, html.land #view-ride > #nobt, html.land #view-ride > .conn-card { grid-column: 1 / -1; margin: 0; }
 html.land #view-ride > .hero { grid-column: 1; padding: 0; }
 html.land #view-ride > .tiles { grid-column: 2; grid-row: span 3; grid-template-columns: repeat(3, 1fr); gap: 6px; }
@@ -294,6 +301,33 @@ html.land .controls button { padding: 12px; font-size: 16px; }
 html.land .conn-head { padding: 8px 12px; }
 html.land #view-detail .tiles { grid-template-columns: repeat(4, 1fr); }
 html.land .totals { grid-template-columns: repeat(3, 1fr); }
+.race { padding: 10px 14px; margin: 6px 0 8px; }
+.race-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.race-gap { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.race-gap.ahead { color: var(--good); }
+.race-gap.behind { color: var(--critical); }
+.race-gap.ahead::before { content: '▲ '; font-size: 18px; }
+.race-gap.behind::before { content: '▼ '; font-size: 18px; }
+.race-sub { color: var(--text-secondary); font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; }
+.track { position: relative; height: 14px; margin: 10px 4px 6px; border-radius: 7px; background: var(--surface-2); border: 1px solid var(--line); }
+.mark { position: absolute; top: 50%; border-radius: 50%; transition: left .9s linear; }
+.mark.you { width: 12px; height: 12px; margin: -6px 0 0 -6px; background: var(--cmp-you); border: 2px solid var(--surface-1); z-index: 2; }
+.mark.ghost { width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 3px solid var(--cmp-ghost); background: transparent; }
+.race-key { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); }
+.race-key #raceOf { margin-left: auto; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.sw.you { background: var(--cmp-you); }
+.sw.ghost { box-sizing: border-box; border: 2px solid var(--cmp-ghost); }
+.ghost-row { text-align: center; margin: -4px 0 4px; }
+.sheet { max-height: 80%; overflow-y: auto; }
+.ghost-list .opt { display: flex; justify-content: space-between; gap: 10px; width: 100%; text-align: left; padding: 11px 12px; margin-top: 6px; font-weight: 500; }
+.ghost-list .opt.on { outline: 2px solid var(--accent); }
+.ghost-list .opt small { color: var(--text-secondary); font-weight: 400; }
+html[data-theme="matrix"] .ghost-list .opt { text-transform: none; letter-spacing: 0; }
+html[data-theme="matrix"] .race-gap { text-shadow: 0 0 8px currentColor; }
+html.land #view-ride > #raceCard { grid-column: 1; margin: 0; }
+html.land #view-ride > .ghost-row { grid-column: 1; margin: 0; }
+html.land #view-ride > .tiles { grid-row: span 5; }
 .hidden { display: none !important; }
 </style>
 </head>
@@ -335,6 +369,12 @@ html.land .totals { grid-template-columns: repeat(3, 1fr); }
     <div class="sub" id="mPowerSub">avg -- · max --</div>
   </div>
 
+  <div class="card race hidden" id="raceCard">
+    <div class="race-top"><span class="race-gap" id="raceGap">--</span><span class="race-sub" id="raceSub"></span></div>
+    <div class="track" aria-hidden="true"><span class="mark ghost" id="markGhost"></span><span class="mark you" id="markYou"></span></div>
+    <div class="race-key"><span><i class="sw you"></i>you</span><span><i class="sw ghost"></i>ghost</span><span id="raceOf"></span></div>
+  </div>
+
   <div class="tiles">
     <div class="tile"><div class="label">Time</div><div class="value" id="mTime">00:00</div><div class="sub" id="mLap"></div></div>
     <div class="tile"><div class="label">Calories</div><div class="value" id="mKcal">0</div><div class="sub" id="mKcalSub">kcal</div></div>
@@ -345,11 +385,12 @@ html.land .totals { grid-template-columns: repeat(3, 1fr); }
   </div>
 
   <div class="state" id="recState">Not recording</div>
+  <div class="ghost-row"><button class="link small-text" data-act="ghostPick" id="ghostBtn">Ghost: off</button></div>
 
   <div class="controls" id="controls"></div>
 
   <div class="card" style="margin-top:12px">
-    <div class="chart-title"><span><b>Power</b>, last 2 minutes</span><span>W</span></div>
+    <div class="chart-title"><span><b>Power</b>, last 2 minutes <span id="liveKey"></span></span><span>W</span></div>
     <div class="chart-wrap"><canvas id="liveChart"></canvas></div>
   </div>
 
@@ -372,6 +413,7 @@ html.land .totals { grid-template-columns: repeat(3, 1fr); }
   </div>
   <h2 id="dTitle"></h2>
   <div class="summary-line" id="dSummary"></div>
+  <div class="summary-line hidden" id="dRace"></div>
 
   <h3>Splits</h3>
   <div class="card">
@@ -396,6 +438,7 @@ html.land .totals { grid-template-columns: repeat(3, 1fr); }
   <div class="card stack">
     <button class="primary" data-act="health" style="width:100%">Send to Apple Health</button>
     <div class="muted small-text" id="dHealthNote"></div>
+    <button data-act="raceThis" style="width:100%">Race this ride next time (ghost)</button>
     <div class="row">
       <button class="grow" data-act="tcx">Export TCX (Strava)</button>
       <button class="grow" data-act="csv">Export CSV</button>
@@ -480,17 +523,24 @@ html.land .totals { grid-template-columns: repeat(3, 1fr); }
 </nav>
 
 <div class="toast" id="toast"></div>
+<div class="modal hidden" id="ghostSheet"><div class="card sheet">
+  <div class="row spread"><b>Race a ghost</b><button class="small" data-act="ghostClose">Close</button></div>
+  <div class="muted small-text" style="margin:6px 0 10px">Replays a past ride second by second while you ride.</div>
+  <div class="seg" id="ghostMetric"><button data-act="ghostMetric" data-m="dist">Race on distance</button><button data-act="ghostMetric" data-m="kcal">Race on calories</button></div>
+  <div id="ghostList" class="ghost-list"></div>
+</div></div>
 <div class="modal hidden" id="modal"><div class="card"><div id="modalText"></div><div class="row"><button id="modalNo">Cancel</button><button id="modalYes" class="danger">OK</button></div></div></div>
 </div>
 
 <script>
 'use strict';
-const VERSION = '1.4.0';
+const VERSION = '1.5.0';
 
 /* =====================================================================
    Helpers
    ===================================================================== */
 const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const pad2 = n => String(n).padStart(2, '0');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function fmtDur(sec) {
@@ -553,6 +603,7 @@ const settings = Object.assign({
   rain: true,
   rotate: 'off',
   rotateDir: 'cw',
+  ghost: { mode: 'off', id: null, metric: 'dist' },
 }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
 function saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
 
@@ -1269,7 +1320,20 @@ const Rec = {
     }
     trimTrailingIdle(ride);
     finalizeRide(ride);
+    if (Ghost.ride && Ghost.ride.id !== ride.id) {
+      const metric = ghostMetric();
+      const n = ride.samples.p.length;
+      const st = raceAt(Ghost.ride, n, metric === 'kcal' ? ride.kcal : ride.dist, metric);
+      ride.ghost = { id: Ghost.ride.id, start: Ghost.ride.start, metric, gap: st.gap, secs: st.secs };
+      // If both covered the ghost's whole ride, compare the times to reach it.
+      const mineArr = metric === 'kcal' ? ride.samples.e : ride.samples.d;
+      const gArr = metric === 'kcal' ? Ghost.ride.samples.e : Ghost.ride.samples.d;
+      const at = st.total > 0 ? mineArr.findIndex(v => v >= st.total) : -1;
+      const gAt = st.total > 0 ? gArr.findIndex(v => v >= st.total) : -1;
+      if (at >= 0 && gAt >= 0) ride.ghost.toTotal = { total: st.total, mine: at + 1, ghost: gAt + 1 };
+    }
     await Store.put(ride);
+    resolveGhost();
     this.clearDraft();
     this.ride = null;
     this.state = (Bike.state === 'on' && settings.autoStart) ? 'armed' : 'idle';
@@ -1430,12 +1494,14 @@ class LineChart {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
     const textSec = cssVar('--text-secondary'), grid = cssVar('--line'), surface = cssVar('--surface-1');
-    const color = cssVar(this.o.colorVar);
-    const data = this.data, n = data.length;
+    const cmp = this.o.compare && this.o.compare.data && maxOf(this.o.compare.data) != null ? this.o.compare : null;
+    const color = cssVar(cmp ? '--cmp-you' : this.o.colorVar);
+    const cmpColor = cmp ? cssVar('--cmp-ghost') : null;
+    const data = this.data, n = Math.max(this.data.length, cmp ? cmp.data.length : 0);
     const padL = 36, padR = 10, padT = 8, padB = 20;
     const pw = W - padL - padR, ph = H - padT - padB;
     ctx.font = cssVar('--font-chart') || '11px -apple-system, Segoe UI, sans-serif';
-    let vmax = maxOf(data);
+    let vmax = cmp ? Math.max(maxOf(data) || 0, maxOf(cmp.data) || 0) || null : maxOf(data);
     if (vmax == null) {
       ctx.fillStyle = textSec; ctx.textAlign = 'center'; ctx.fillText('No data yet', W / 2, H / 2);
       this.tip.style.display = 'none';
@@ -1466,23 +1532,28 @@ class LineChart {
       }
     } else {
       for (let t = Math.ceil(x0 / tstep) * tstep; t - x0 <= totalSecs; t += tstep) {
-        ctx.textAlign = t - x0 === 0 ? 'left' : 'center';
-        ctx.fillText(fmtDur(t), x(t - x0), H - padB + 5);
+        const px = x(t - x0), half = ctx.measureText(fmtDur(t)).width / 2;
+        ctx.textAlign = t - x0 === 0 ? 'left' : px + half > W - 2 ? 'right' : 'center';
+        ctx.fillText(fmtDur(t), ctx.textAlign === 'right' ? W - 2 : px, H - padB + 5);
       }
     }
-    // line (gaps where data is missing)
-    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    ctx.beginPath();
+    // lines (gaps where data is missing); the comparison goes underneath
     const bucket = Math.max(1, Math.floor(n / pw));
-    let pen = false;
-    for (let i = 0; i < n; i += bucket) {
-      let s = 0, k = 0;
-      for (let j = i; j < Math.min(n, i + bucket); j++) if (data[j] != null) { s += data[j]; k++; }
-      if (!k) { pen = false; continue; }
-      const xx = x(i + (Math.min(n, i + bucket) - i - 1) / 2), yy = y(s / k);
-      if (pen) ctx.lineTo(xx, yy); else { ctx.moveTo(xx, yy); pen = true; }
-    }
-    ctx.stroke();
+    const line = (arr, col) => {
+      ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.beginPath();
+      let pen = false;
+      for (let i = 0; i < arr.length; i += bucket) {
+        let s = 0, k = 0;
+        for (let j = i; j < Math.min(arr.length, i + bucket); j++) if (arr[j] != null) { s += arr[j]; k++; }
+        if (!k) { pen = false; continue; }
+        const xx = x(i + (Math.min(arr.length, i + bucket) - i - 1) / 2), yy = y(s / k);
+        if (pen) ctx.lineTo(xx, yy); else { ctx.moveTo(xx, yy); pen = true; }
+      }
+      ctx.stroke();
+    };
+    if (cmp) line(cmp.data, cmpColor);
+    line(data, color);
     // average reference line
     if (this.o.avg != null && isFinite(this.o.avg)) {
       const yy = y(this.o.avg);
@@ -1502,15 +1573,21 @@ class LineChart {
     if (this.hoverX != null && this.hoverX >= padL - 4) {
       const i = Math.max(0, Math.min(n - 1, Math.round((this.hoverX - padL) / pw * span)));
       const v = data[i];
+      const cv2 = cmp ? cmp.data[i] : null;
       const xx = x(i);
       ctx.strokeStyle = textSec; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(Math.round(xx) + 0.5, padT); ctx.lineTo(Math.round(xx) + 0.5, padT + ph); ctx.stroke();
-      if (v != null) {
-        ctx.fillStyle = color; ctx.strokeStyle = surface; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(xx, y(v), 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      }
+      const dot = (val, col) => {
+        ctx.fillStyle = col; ctx.strokeStyle = surface; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(xx, y(val), 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      };
+      if (cv2 != null) dot(cv2, cmpColor);
+      if (v != null) dot(v, color);
       const when = this.o.relative ? `${i - span} s` : fmtDur(x0 + i);
-      this.tip.textContent = `${when} · ${v == null ? 'no data' : fmtNum(v, this.o.decimals) + ' ' + this.o.unit}`;
+      const fmtV = val => val == null ? '–' : fmtNum(val, this.o.decimals) + ' ' + this.o.unit;
+      this.tip.textContent = cmp
+        ? `${when} · you ${fmtV(v)} · ${cmp.label || 'ghost'} ${fmtV(cv2)}`
+        : `${when} · ${v == null ? 'no data' : fmtV(v)}`;
       this.tip.style.display = 'block';
       const tw = this.tip.offsetWidth;
       this.tip.style.left = Math.max(0, Math.min(W - tw, xx - tw / 2)) + 'px';
@@ -1525,6 +1602,102 @@ function niceStep(raw) {
   const m = raw / p;
   return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
 }
+
+/* =====================================================================
+   Ghost race: replay a past ride second by second.
+   ===================================================================== */
+const Ghost = { ride: null };
+const ghostMetric = () => (settings.ghost && settings.ghost.metric) === 'kcal' ? 'kcal' : 'dist';
+async function resolveGhost() {
+  const g = settings.ghost || { mode: 'off' };
+  Ghost.ride = null;
+  if (g.mode === 'off') { renderGhostUi(); return; }
+  if (g.mode === 'ride' && g.id) {
+    Ghost.ride = await Store.get(g.id);
+  } else {
+    const all = await Store.list();
+    const real = all.filter(r => !r.demo);
+    const pool = real.length ? real : all;
+    let pick = null;
+    if (g.mode === 'last') pick = pool[0];
+    if (g.mode === 'best') pick = pool.reduce((b, r) => (!b || (ghostMetric() === 'kcal' ? r.kcal > b.kcal : r.dist > b.dist)) ? r : b, null);
+    if (pick) Ghost.ride = await Store.get(pick.id);
+  }
+  renderGhostUi();
+}
+function ghostName() {
+  const g = settings.ghost || {};
+  if (!Ghost.ride) return g.mode === 'off' ? 'off' : 'no rides yet';
+  const when = fmtWhen(Ghost.ride.start);
+  return g.mode === 'last' ? `last ride, ${when}` : g.mode === 'best' ? `best ride, ${when}` : when;
+}
+function renderGhostUi() {
+  const on = !!Ghost.ride;
+  $('#ghostBtn').textContent = on ? `Ghost: ${ghostName()} · ${ghostMetric() === 'kcal' ? 'kcal' : 'distance'}` : 'Ghost: off. Tap to race a past ride';
+  $('#raceCard').classList.toggle('hidden', !on);
+  $('#liveKey').innerHTML = on ? `<span style="margin-left:8px"><i class="sw you"></i>you <i class="sw ghost" style="margin-left:6px"></i>ghost</span>` : '';
+  renderRace();
+}
+/* Where the race stands at second t of the current ride. */
+function raceAt(ghostRide, t, mine, metric) {
+  const G = ghostRide.samples;
+  const arr = metric === 'kcal' ? G.e : G.d;
+  const len = arr.length;
+  const ghostVal = t > 0 ? (arr[Math.min(t, len) - 1] || 0) : 0;
+  // First second at which the ghost had reached `mine`.
+  let lo = 0, hi = len;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if ((arr[mid] || 0) >= mine) hi = mid; else lo = mid + 1; }
+  const ghostTime = lo < len ? lo + 1 : null;
+  return {
+    gap: mine - ghostVal,
+    secs: ghostTime == null ? null : ghostTime - t,   // > 0: you're ahead by that many seconds
+    ghostVal, mine, total: len ? arr[len - 1] : 0, ghostDone: t >= len,
+  };
+}
+function fmtGap(v, metric) {
+  return metric === 'kcal' ? `${Math.abs(Math.round(v))} kcal` : `${Math.abs(Math.round(v))} m`;
+}
+function renderRace() {
+  if (!Ghost.ride) return;
+  const metric = ghostMetric();
+  const r = Rec.ride;
+  const t = r ? r.samples.p.length : 0;
+  const mine = r ? (metric === 'kcal' ? Rec.kcalNow() : r.dist) : 0;
+  const st = raceAt(Ghost.ride, t, mine, metric);
+  const el = $('#raceGap');
+  const ahead = st.gap > 0.5, behind = st.gap < -0.5;
+  el.className = 'race-gap' + (ahead ? ' ahead' : behind ? ' behind' : '');
+  el.textContent = !r ? 'Ready' : ahead ? `${fmtGap(st.gap, metric)} ahead` : behind ? `${fmtGap(st.gap, metric)} behind` : 'Level';
+  let sub = '';
+  if (r && st.secs != null && (ahead || behind)) sub = `${Math.abs(st.secs)} s ${st.secs > 0 ? 'ahead' : 'behind'}`;
+  if (r && st.ghostDone) sub = (sub ? sub + ' · ' : '') + 'ghost finished';
+  $('#raceSub').textContent = sub;
+  const scale = Math.max(st.total, st.mine, 1);
+  $('#markYou').style.left = `${Math.min(100, st.mine / scale * 100)}%`;
+  $('#markGhost').style.left = `${Math.min(100, st.ghostVal / scale * 100)}%`;
+  $('#raceOf').textContent = metric === 'kcal' ? `ghost total ${Math.round(st.total)} kcal` : `ghost total ${fmtKm(st.total)} km`;
+}
+async function openGhostSheet() {
+  const rides = (await Store.list()).slice(0, 30);
+  const g = settings.ghost || { mode: 'off' };
+  $$('#ghostMetric button').forEach(b => b.classList.toggle('on', b.dataset.m === ghostMetric()));
+  const opt = (mode, id, title, sub) => `<button class="opt ${g.mode === mode && (mode !== 'ride' || g.id === id) ? 'on' : ''}" data-act="ghostSet" data-mode="${mode}" data-id="${esc(id || '')}"><span>${title}</span><small>${sub || ''}</small></button>`;
+  $('#ghostList').innerHTML = [
+    opt('off', '', 'Off', ''),
+    opt('last', '', 'My last ride', 'changes after every ride'),
+    opt('best', '', 'My best ride', ghostMetric() === 'kcal' ? 'most calories' : 'longest distance'),
+    ...rides.map(r => opt('ride', r.id, esc(fmtWhen(r.start)) + (r.demo ? ' (demo)' : ''), `${fmtDur(r.elapsed)} · ${fmtKm(r.dist)} km · ${Math.round(r.kcal || 0)} kcal`)),
+  ].join('');
+  $('#ghostSheet').classList.remove('hidden');
+}
+async function setGhost(mode, id) {
+  settings.ghost = { mode, id: mode === 'ride' ? id : null, metric: ghostMetric() };
+  saveSettings();
+  $('#ghostSheet').classList.add('hidden');
+  await resolveGhost();
+  toast(Ghost.ride ? `Ghost set: ${ghostName()}` : 'Ghost off');
+}
+const ghostBuffer = [];
 
 /* =====================================================================
    Ride screen rendering
@@ -1564,9 +1737,13 @@ function renderLive() {
 const liveBuffer = [];
 function pushLiveBuffer() {
   liveBuffer.push(curPower());
+  const t = Rec.ride && Rec.state === 'recording' ? Rec.ride.samples.p.length : 0;
+  ghostBuffer.push(Ghost.ride && t ? (Ghost.ride.samples.p[t - 1] ?? null) : null);
   if (liveBuffer.length > 120) liveBuffer.shift();
+  if (ghostBuffer.length > 120) ghostBuffer.shift();
   if (document.visibilityState === 'visible' && $('#view-ride').classList.contains('active')) {
-    liveChart.set(Array(120 - liveBuffer.length).fill(null).concat(liveBuffer), { x0: 0, span: 120 });
+    const pad = a => Array(120 - a.length).fill(null).concat(a);
+    liveChart.set(pad(liveBuffer), { x0: 0, span: 120, compare: Ghost.ride ? { data: pad(ghostBuffer), label: 'ghost' } : null });
   }
 }
 
@@ -1646,6 +1823,21 @@ async function renderDetail(id) {
   ].join('');
 
   const S = ride.samples;
+  const race = $('#dRace');
+  let ghostRide = null;
+  if (ride.ghost) {
+    const gm = ride.ghost.metric;
+    const won = ride.ghost.gap > 0.5, lost = ride.ghost.gap < -0.5;
+    race.innerHTML = `👻 vs ${esc(fmtWhen(ride.ghost.start))}: <b>${won ? 'won' : lost ? 'lost' : 'tied'}</b>${won || lost ? ` by <b>${fmtGap(ride.ghost.gap, gm)}</b>` : ''}${ride.ghost.secs != null && (won || lost) ? ` (${Math.abs(ride.ghost.secs)} s)` : ''}`;
+    const tt = ride.ghost.toTotal;
+    if (tt) {
+      const what = gm === 'kcal' ? `${Math.round(tt.total)} kcal` : `${fmtKm(tt.total)} km`;
+      const d = tt.ghost - tt.mine;
+      race.innerHTML += `<br>${what}: <b>${fmtDur(tt.mine)}</b> vs ghost ${fmtDur(tt.ghost)}${d ? ` (${Math.abs(d)} s ${d > 0 ? 'faster' : 'slower'})` : ''}`;
+    }
+    race.classList.remove('hidden');
+    ghostRide = await Store.get(ride.ghost.id);
+  } else race.classList.add('hidden');
   const specs = [
     ['p', 'Power', 'W', '--series-power', st.avgPower, 0, 100],
     ['c', 'Cadence', 'rpm', '--series-cadence', st.avgCadence, 0, 40],
@@ -1657,10 +1849,12 @@ async function renderDetail(id) {
   for (const [k, name, unit, colorVar, avg, dec, minMax] of specs) {
     if (k === 'h' && maxOf(S.h) == null) continue;
     const wrap = document.createElement('div');
-    wrap.innerHTML = `<div class="chart-title"><span><b>${name}</b></span><span>${unit}</span></div><div class="chart-wrap"><canvas></canvas></div>`;
+    const withGhost = k === 'p' && ghostRide;
+    const key = withGhost ? ` <span style="margin-left:8px"><i class="sw you"></i>this ride <i class="sw ghost" style="margin-left:6px"></i>ghost</span>` : '';
+    wrap.innerHTML = `<div class="chart-title"><span><b>${name}</b>${key}</span><span>${unit}</span></div><div class="chart-wrap"><canvas></canvas></div>`;
     box.appendChild(wrap);
-    const ch = new LineChart(wrap.querySelector('canvas'), { unit, colorVar, avg, decimals: dec, minMax });
-    ch.set(S[k], { span: S[k].length });
+    const ch = new LineChart(wrap.querySelector('canvas'), { unit, colorVar, avg: withGhost ? null : avg, decimals: dec, minMax });
+    ch.set(S[k], { span: withGhost ? Math.max(S[k].length, ghostRide.samples.p.length) : S[k].length, compare: withGhost ? { data: ghostRide.samples.p, label: 'ghost' } : null });
     detailCharts[k] = ch;
   }
 
@@ -1942,6 +2136,16 @@ document.addEventListener('click', e => {
     case 'hr': (Strap.state === 'off') ? connectStrap(false) : disconnectStrap(); break;
     case 'hrAll': connectStrap(true); break;
     case 'rotate': e.preventDefault(); toggleRotate(); break;
+    case 'ghostPick': openGhostSheet(); break;
+    case 'ghostClose': $('#ghostSheet').classList.add('hidden'); break;
+    case 'ghostSet': setGhost(btn.dataset.mode, btn.dataset.id); break;
+    case 'ghostMetric':
+      settings.ghost = Object.assign({ mode: 'off', id: null }, settings.ghost, { metric: btn.dataset.m }); saveSettings();
+      resolveGhost().then(openGhostSheet);
+      break;
+    case 'raceThis':
+      if (currentRide) setGhost('ride', currentRide.id).then(() => { location.hash = '#ride'; });
+      break;
     case 'toggleConn': setConnCollapsed(!$('#connCard').classList.contains('collapsed')); break;
     case 'split':
       settings.splitMode = btn.dataset.mode; saveSettings();
@@ -2051,6 +2255,7 @@ setInterval(() => {
     if (settings.autoStart && Bike.state === 'on') { Rec.state = 'armed'; renderControls(); }
   }
   bikeWatchdog();
+  renderRace();
   pushLiveBuffer();
   renderLive();
   if (Rec.ride && Rec.ride.laps.length > 1) renderLiveLaps();
@@ -2061,6 +2266,7 @@ $('#ver').textContent = VERSION;
 if (!haveBluetooth()) $('#nobt').classList.remove('hidden');
 applyTheme();
 applyLayout();
+resolveGhost();
 setBikeState('off');
 setStrapState('off');
 renderControls();
