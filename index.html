@@ -131,7 +131,7 @@ tr.click { cursor: pointer; }
 
 /* bottom nav */
 nav.tabs {
-  position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr);
+  position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr);
   background: var(--surface-1); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 10;
 }
 nav.tabs a { text-align: center; padding: 10px 0 12px; color: var(--text-secondary); text-decoration: none; font-size: 13px; font-weight: 600; }
@@ -216,7 +216,7 @@ html[data-theme="matrix"] {
   background: #000;
 }
 html[data-theme="matrix"] body { background: transparent; }
-html[data-theme="matrix"] body::after {
+html[data-theme="matrix"] #app::after {
   content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 40;
   background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,0,0,.16) 3px);
 }
@@ -249,7 +249,7 @@ html[data-theme="matrix"] .seg button { border: 0; color: var(--text-secondary);
 html[data-theme="matrix"] .seg button.on { background: var(--accent); color: #001a06; box-shadow: var(--glow); }
 html[data-theme="matrix"] .dot.on { box-shadow: 0 0 8px var(--good); }
 html[data-theme="matrix"] .state.rec { color: var(--accent); text-shadow: var(--glow); }
-html[data-theme="matrix"] nav.tabs { background: rgba(0, 0, 0, .94); border-top: 1px solid var(--line); }
+html[data-theme="matrix"] nav.tabs { background: #000; border-top: 1px solid var(--line); }
 html[data-theme="matrix"] nav.tabs a { text-transform: uppercase; letter-spacing: .08em; font-size: 11px; }
 html[data-theme="matrix"] nav.tabs a.active { text-shadow: var(--glow); }
 html[data-theme="matrix"] nav.tabs a.active svg { filter: drop-shadow(0 0 4px rgba(0, 255, 65, .8)); }
@@ -263,11 +263,44 @@ html[data-theme="matrix"] .banner { border: 1px solid var(--line); border-left: 
 html[data-theme="matrix"] .banner.error { border-left-color: var(--critical); }
 html[data-theme="matrix"] .modal .card { border-color: rgba(0, 255, 65, .5); box-shadow: var(--glow); }
 html[data-theme="matrix"] pre.debug { background: #000; color: var(--accent); border: 1px solid var(--line); }
+/* ================= ROTATED (90°) ================= */
+html.rot, html.rot body { overflow: hidden; height: 100%; }
+html.rot body { padding: 0; }
+html.rot #app { position: fixed; top: 0; left: 0; width: var(--H); height: var(--W); transform-origin: 0 0; overflow: hidden; }
+html.rot.cw #app { transform: translateX(var(--W)) rotate(90deg); }
+html.rot.ccw #app { transform: translateY(var(--H)) rotate(-90deg); }
+html.rot #scroller { position: absolute; top: 0; left: 0; right: 0; bottom: 48px; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+html.rot nav.tabs, html.rot .toast, html.rot .modal, html.rot #rain, html[data-theme="matrix"].rot #app::after { position: absolute; }
+html.rot nav.tabs { padding-bottom: 0; }
+html.rot .toast { bottom: 60px; }
+#rotateBtn.on { color: var(--accent); }
+
+/* ================= WIDE LAYOUT (sideways phone) ================= */
+html.land main { max-width: none; padding: 8px 14px; }
+html.land body { padding-bottom: 52px; }
+html.land nav.tabs a { padding: 6px 0 7px; font-size: 10px; }
+html.land nav.tabs svg { width: 18px; height: 18px; }
+html.land #view-ride.active { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 8px 14px; align-items: start; }
+html.land #view-ride > #recovery, html.land #view-ride > #nobt, html.land #view-ride > .conn-card { grid-column: 1 / -1; margin: 0; }
+html.land #view-ride > .hero { grid-column: 1; padding: 0; }
+html.land #view-ride > .tiles { grid-column: 2; grid-row: span 3; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+html.land #view-ride > .state { grid-column: 1; margin: 0; }
+html.land #view-ride > .controls { grid-column: 1; margin: 0; }
+html.land #view-ride > .card:not(.conn-card), html.land #view-ride > #liveLaps { grid-column: 1 / -1; margin-top: 4px !important; }
+html.land .hero .value, html[data-theme="matrix"].land .hero .value { font-size: 84px; }
+html.land .tile { padding: 8px 10px; }
+html.land .tile .value, html[data-theme="matrix"].land .tile .value { font-size: 26px; }
+html.land .controls button { padding: 12px; font-size: 16px; }
+html.land .conn-head { padding: 8px 12px; }
+html.land #view-detail .tiles { grid-template-columns: repeat(4, 1fr); }
+html.land .totals { grid-template-columns: repeat(3, 1fr); }
 .hidden { display: none !important; }
 </style>
 </head>
 <body>
+<div id="app">
 <canvas id="rain" aria-hidden="true"></canvas>
+<div id="scroller">
 <main>
 
 <!-- ================= RIDE ================= -->
@@ -383,6 +416,8 @@ html[data-theme="matrix"] pre.debug { background: #000; color: var(--accent); bo
   <div class="card">
     <label class="setting"><span><span>Look</span><div class="desc">Matrix (green on black) or the classic look.</div></span>
       <select id="sTheme"><option value="matrix">Matrix</option><option value="classic">Classic</option></select></label>
+    <label class="setting"><span><span>Rotate screen</span><div class="desc">Turns the whole app 90° for a phone mounted sideways. The Rotate button at the bottom switches it on and off.</div></span>
+      <select id="sRotate"><option value="off">Off</option><option value="cw">90° clockwise</option><option value="ccw">90° anticlockwise</option></select></label>
     <label class="setting"><span><span>Digital rain</span><div class="desc">Falling code behind the Matrix look. Turn off to save battery.</div></span><input type="checkbox" id="sRain"></label>
   </div>
   <div class="card" style="margin-top:10px">
@@ -434,20 +469,23 @@ html[data-theme="matrix"] pre.debug { background: #000; color: var(--accent); bo
 </section>
 
 </main>
+</div>
 
 <nav class="tabs">
   <a href="#ride" data-tab="ride"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Ride</a>
   <a href="#history" data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>History</a>
   <a href="#records" data-tab="records"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM12 13v4M8 20h8M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/></svg>Records</a>
   <a href="#settings" data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Settings</a>
+  <a href="#" data-act="rotate" id="rotateBtn" aria-label="Rotate the screen 90 degrees"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Rotate</a>
 </nav>
 
 <div class="toast" id="toast"></div>
 <div class="modal hidden" id="modal"><div class="card"><div id="modalText"></div><div class="row"><button id="modalNo">Cancel</button><button id="modalYes" class="danger">OK</button></div></div></div>
+</div>
 
 <script>
 'use strict';
-const VERSION = '1.3.0';
+const VERSION = '1.4.0';
 
 /* =====================================================================
    Helpers
@@ -513,6 +551,8 @@ const settings = Object.assign({
   hrTimeoutMin: 15,
   theme: 'matrix',
   rain: true,
+  rotate: 'off',
+  rotateDir: 'cw',
 }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
 function saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
 
@@ -999,8 +1039,8 @@ const Rain = (() => {
   const size = 16;
   let drops = [], timer = null, W = 0, H = 0;
   function resize() {
-    W = cv.width = window.innerWidth;
-    H = cv.height = window.innerHeight;
+    W = cv.width = cv.clientWidth || window.innerWidth;
+    H = cv.height = cv.clientHeight || window.innerHeight;
     drops = Array.from({ length: Math.ceil(W / size) }, () => Math.floor(Math.random() * H / size));
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   }
@@ -1018,14 +1058,41 @@ const Rain = (() => {
   }
   const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function wanted() { return settings.theme === 'matrix' && settings.rain && !reduced && document.visibilityState === 'visible'; }
-  function sync() {
+  function sync(relayout) {
+    if (relayout && timer) resize();
     if (wanted() && !timer) { resize(); timer = setInterval(frame, 90); }
     else if (!wanted() && timer) { clearInterval(timer); timer = null; ctx.clearRect(0, 0, W, H); }
   }
   window.addEventListener('resize', () => { if (timer) resize(); });
-  document.addEventListener('visibilitychange', sync);
+  document.addEventListener('visibilitychange', () => sync());
   return { sync };
 })();
+/* Rotation: the whole app is drawn turned by 90°, so it fills a phone
+   held sideways even when the phone's own rotation is locked. */
+function applyLayout() {
+  const html = document.documentElement;
+  const rot = settings.rotate === 'cw' || settings.rotate === 'ccw';
+  html.style.setProperty('--W', window.innerWidth + 'px');
+  html.style.setProperty('--H', window.innerHeight + 'px');
+  html.classList.toggle('rot', rot);
+  html.classList.toggle('cw', settings.rotate === 'cw');
+  html.classList.toggle('ccw', settings.rotate === 'ccw');
+  const wide = rot ? window.innerHeight > window.innerWidth : (window.innerWidth > window.innerHeight && window.innerHeight < 560);
+  html.classList.toggle('land', wide);
+  $('#rotateBtn').classList.toggle('on', rot);
+  Rain.sync(true);
+  requestAnimationFrame(() => { liveChart.draw(); Object.values(detailCharts).forEach(c => c.draw()); });
+}
+window.addEventListener('resize', applyLayout);
+window.addEventListener('orientationchange', () => setTimeout(applyLayout, 250));
+function toggleRotate() {
+  if (settings.rotate === 'off') settings.rotate = settings.rotateDir || 'cw';
+  else { settings.rotateDir = settings.rotate; settings.rotate = 'off'; }
+  saveSettings();
+  $('#sRotate').value = settings.rotate;
+  applyLayout();
+}
+
 function applyTheme() {
   document.documentElement.dataset.theme = settings.theme === 'classic' ? 'classic' : 'matrix';
   Rain.sync();
@@ -1344,8 +1411,8 @@ class LineChart {
     this.tip.className = 'tip';
     canvas.parentElement.appendChild(this.tip);
     const move = e => {
-      const r = this.cv.getBoundingClientRect();
-      this.hoverX = e.clientX - r.left;
+      // offsetX is in the canvas's own (unrotated) coordinates.
+      this.hoverX = typeof e.offsetX === 'number' ? e.offsetX : e.clientX - this.cv.getBoundingClientRect().left;
       this.draw();
     };
     canvas.addEventListener('pointermove', move);
@@ -1859,6 +1926,7 @@ function route() {
   if (target === 'settings') { $('#debug').textContent = debugText(); }
   if (target === 'ride') liveChart.draw();
   window.scrollTo(0, 0);
+  $('#scroller').scrollTop = 0;
 }
 window.addEventListener('hashchange', route);
 
@@ -1873,6 +1941,7 @@ document.addEventListener('click', e => {
     case 'bikeAll': connectBike(true); break;
     case 'hr': (Strap.state === 'off') ? connectStrap(false) : disconnectStrap(); break;
     case 'hrAll': connectStrap(true); break;
+    case 'rotate': e.preventDefault(); toggleRotate(); break;
     case 'toggleConn': setConnCollapsed(!$('#connCard').classList.contains('collapsed')); break;
     case 'split':
       settings.splitMode = btn.dataset.mode; saveSettings();
@@ -1924,6 +1993,8 @@ bindSetting('#sShortcut', 'shortcutName', 'value');
 bindSetting('#sAutoHr', 'autoHr', 'check');
 bindSetting('#sTheme', 'theme', 'value');
 bindSetting('#sRain', 'rain', 'check');
+bindSetting('#sRotate', 'rotate', 'value');
+$('#sRotate').addEventListener('change', () => { if (settings.rotate !== 'off') { settings.rotateDir = settings.rotate; saveSettings(); } applyLayout(); });
 $('#sTheme').addEventListener('change', applyTheme);
 $('#sRain').addEventListener('change', applyTheme);
 {
@@ -1989,6 +2060,7 @@ setInterval(() => {
 $('#ver').textContent = VERSION;
 if (!haveBluetooth()) $('#nobt').classList.remove('hidden');
 applyTheme();
+applyLayout();
 setBikeState('off');
 setStrapState('off');
 renderControls();
