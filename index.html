@@ -670,7 +670,7 @@ html[data-theme="matrix"] .cal-grid .c { text-transform: none; letter-spacing: 0
 
 <script>
 'use strict';
-const VERSION = '1.10.0';
+const VERSION = '1.10.1';
 
 /* =====================================================================
    Helpers
@@ -973,7 +973,7 @@ function onMachineStatus(dv) {
    Bluetooth connections
    ===================================================================== */
 const Bike = { device: null, state: 'off', want: false, retries: 0, demoTimer: null, lostAt: null, gaveUp: false };
-const Strap = { device: null, state: 'off', want: false, retries: 0 };
+const Strap = { device: null, state: 'off', want: false, retries: 0, onAt: 0, kicks: 0, silent: false };
 
 function haveBluetooth() { return !!(navigator.bluetooth && navigator.bluetooth.requestDevice); }
 
@@ -1139,13 +1139,35 @@ async function setupStrap() {
   ch.addEventListener('characteristicvaluechanged', onHrEvent);
   await ch.startNotifications();
   Strap.retries = 0;
+  Strap.onAt = Date.now();
   setStrapState('on');
 }
 function onStrapDisconnected() {
   setStrapState('off');
-  if (!Strap.want || Strap.retries >= 8) return;
+  if (!Strap.want) return;
+  // Keep trying while it's wanted: the Fitbit can drop out (sharing switched off, out of range).
   Strap.retries++;
-  setTimeout(() => { if (Strap.want) setupStrap().catch(() => onStrapDisconnected()); }, Math.min(1000 * 2 ** Strap.retries, 10000));
+  if (Strap.retries >= 4) $('#hrLabel').textContent = 'Heart rate lost, retrying. Is Share heart rate still on?';
+  setTimeout(() => { if (Strap.want && Strap.state === 'off') setupStrap().catch(() => onStrapDisconnected()); }, Math.min(1000 * 2 ** Strap.retries, 15000));
+}
+/* Connected but silent: say so, and after 30 s reconnect, which restarts the heart-rate feed. */
+function strapWatch() {
+  if (Strap.state !== 'on' || !Strap.device) { Strap.silent = false; return; }
+  const last = Math.max(live.strapAt || 0, Strap.onAt);
+  const quiet = Date.now() - last;
+  const wasSilent = Strap.silent;
+  Strap.silent = quiet > 10000;
+  if (Strap.silent) $('#hrLabel').textContent = `${Strap.device.name || 'Heart rate'} connected, no heart rate. Is Share heart rate on?`;
+  else if (wasSilent) setStrapState('on');
+  if (Strap.silent !== wasSilent) updateConnPanel();
+  if (quiet > 30000 && Strap.device.gatt && Strap.device.gatt.connected) {
+    Strap.kicks++;
+    Strap.onAt = Date.now();
+    const dev = Strap.device;
+    dev.gatt.disconnect();   // onStrapDisconnected reconnects
+    // Some browsers don't report a disconnect we asked for; carry on anyway.
+    setTimeout(() => { if (Strap.device === dev && Strap.state === 'on' && !dev.gatt.connected) onStrapDisconnected(); }, 1000);
+  }
 }
 function disconnectStrap() {
   Strap.want = false;
@@ -1205,7 +1227,7 @@ function updateConnPanel() {
   const chip = (st, name) => st === 'on' ? name : st === 'busy' ? 'connecting…' : 'offline';
   const bikeName = Bike.demoTimer ? 'Demo bike' : (Bike.device && Bike.device.name) || 'Echo Bike';
   $('#bikeChip').textContent = chip(Bike.state, bikeName);
-  $('#hrChip').textContent = chip(Strap.state, (Strap.device && Strap.device.name) || 'Heart rate');
+  $('#hrChip').textContent = Strap.state === 'on' && Strap.silent ? 'no data' : chip(Strap.state, (Strap.device && Strap.device.name) || 'Heart rate');
   $('#bikeDot2').className = $('#bikeDot').className;
   $('#hrDot2').className = $('#hrDot').className;
   const all = Bike.state === 'on' && (Strap.state === 'on' || !!Bike.demoTimer);
@@ -2919,7 +2941,7 @@ function debugText() {
     `Machine features: ${live.features || 'n/a'}`,
     `Console distance seen: ${live.haveBikeDist}, console calories seen: ${live.haveBikeEnergy}`,
     `getDevices: ${!!(navigator.bluetooth && navigator.bluetooth.getDevices)}, remembered: ${JSON.stringify(savedDevices())}, bike lost: ${Bike.lostAt ? Math.round((Date.now() - Bike.lostAt) / 1000) + ' s' : 'no'}`,
-    `Heart rate: ${Strap.device ? (Strap.device.name || 'device') + ' (' + Strap.state + ')' : 'none'}, last ${live.strapHr || '-'} bpm, from console ${live.bikeHr || '-'} bpm`,
+    `Heart rate: ${Strap.device ? (Strap.device.name || 'device') + ' (' + Strap.state + (Strap.silent ? ', silent' : '') + ')' : 'none'}, last ${live.strapHr || '-'} bpm ${live.strapAt ? Math.round((Date.now() - live.strapAt) / 1000) + ' s ago' : ''}, retries ${Strap.retries}, restarts ${Strap.kicks}, from console ${live.bikeHr || '-'} bpm`,
     `Status log:\n  ${live.statusLog.join('\n  ') || 'none'}`,
   ].join('\n');
 }
@@ -3120,6 +3142,7 @@ setInterval(() => {
     if (settings.autoStart && Bike.state === 'on') { Rec.state = 'armed'; renderControls(); }
   }
   bikeWatchdog();
+  strapWatch();
   renderRace();
   pushLiveBuffer();
   renderLive();
