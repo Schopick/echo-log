@@ -181,10 +181,11 @@ pre.debug { background: var(--surface-2); padding: 10px; border-radius: 10px; wh
     <div class="conn">
       <span class="pill"><span class="dot" id="bikeDot"></span><span id="bikeLabel">Bike not connected</span></span>
       <button class="small primary" id="bikeBtn" data-act="bike">Connect bike</button>
-      <span class="pill"><span class="dot" id="hrDot"></span><span id="hrLabel">Heart-rate strap (optional)</span></span>
+      <span class="pill"><span class="dot" id="hrDot"></span><span id="hrLabel">Heart rate (Fitbit or strap)</span></span>
       <button class="small" id="hrBtn" data-act="hr">Connect</button>
     </div>
     <div class="muted small-text" id="connHint">Press <b>CONNECT</b> on the console, then tap Connect bike. <button class="link small-text" data-act="demo">Try the demo bike</button></div>
+    <div class="muted small-text" id="hrHint">Fitbit Air: in the Google Health app, tap <b>Connections</b>, your Fitbit, then <b>Share heart rate</b> and <b>Get started</b>. Then tap Connect here. <button class="link small-text" data-act="hrAll">Not listed? Show all devices</button></div>
   </div>
 
   <div class="hero">
@@ -323,7 +324,7 @@ pre.debug { background: var(--surface-2); padding: 10px; border-radius: 10px; wh
 
 <script>
 'use strict';
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
 
 /* =====================================================================
    Helpers
@@ -687,10 +688,13 @@ function disconnectBike() {
   keepAwake(false);
 }
 
-async function connectStrap() {
+async function connectStrap(showAll) {
   if (!haveBluetooth()) { $('#nobt').classList.remove('hidden'); return; }
   try {
-    const device = await navigator.bluetooth.requestDevice({ filters: [{ services: [UUID.HR_SERVICE] }] });
+    const opts = showAll
+      ? { acceptAllDevices: true, optionalServices: [UUID.HR_SERVICE] }
+      : { filters: [{ services: [UUID.HR_SERVICE] }] };
+    const device = await navigator.bluetooth.requestDevice(opts);
     Strap.device = device;
     Strap.want = true;
     Strap.retries = 0;
@@ -705,7 +709,9 @@ async function connectStrap() {
 async function setupStrap() {
   setStrapState('busy');
   const server = await Strap.device.gatt.connect();
-  const svc = await server.getPrimaryService(UUID.HR_SERVICE);
+  let svc;
+  try { svc = await server.getPrimaryService(UUID.HR_SERVICE); }
+  catch (e) { throw new Error('That device isn\'t sharing heart rate. Turn on Share heart rate on the Fitbit first.'); }
   const ch = await svc.getCharacteristic(UUID.HR_MEASUREMENT);
   ch.addEventListener('characteristicvaluechanged', ev => {
     const v = parseHeartRate(ev.target.value);
@@ -740,8 +746,9 @@ function setBikeState(state, text) {
 function setStrapState(state) {
   Strap.state = state;
   $('#hrDot').className = 'dot ' + (state === 'on' ? 'on' : state === 'busy' ? 'busy' : '');
-  $('#hrLabel').textContent = state === 'on' ? `${(Strap.device && Strap.device.name) || 'Strap'} connected` : state === 'busy' ? 'Connecting…' : 'Heart-rate strap (optional)';
+  $('#hrLabel').textContent = state === 'on' ? `${(Strap.device && Strap.device.name) || 'Heart rate'} connected` : state === 'busy' ? 'Connecting…' : 'Heart rate (Fitbit or strap)';
   $('#hrBtn').textContent = state === 'off' ? 'Connect' : 'Disconnect';
+  $('#hrHint').classList.toggle('hidden', state === 'on');
 }
 
 /* Keep the screen awake while riding. Bluefy exposes its own switch. */
@@ -1473,6 +1480,7 @@ function debugText() {
     `Parsed: ${JSON.stringify(live.lastParsed)}`,
     `Machine features: ${live.features || 'n/a'}`,
     `Console distance seen: ${live.haveBikeDist}, console calories seen: ${live.haveBikeEnergy}`,
+    `Heart rate: ${Strap.device ? (Strap.device.name || 'device') + ' (' + Strap.state + ')' : 'none'}, last ${live.strapHr || '-'} bpm, from console ${live.bikeHr || '-'} bpm`,
     `Status log:\n  ${live.statusLog.join('\n  ') || 'none'}`,
   ].join('\n');
 }
@@ -1505,7 +1513,8 @@ document.addEventListener('click', e => {
   switch (act) {
     case 'bike': (Bike.state === 'off') ? connectBike(false) : disconnectBike(); renderControls(); break;
     case 'bikeAll': connectBike(true); break;
-    case 'hr': (Strap.state === 'off') ? connectStrap() : disconnectStrap(); break;
+    case 'hr': (Strap.state === 'off') ? connectStrap(false) : disconnectStrap(); break;
+    case 'hrAll': connectStrap(true); break;
     case 'demo': startDemo(); location.hash = '#ride'; break;
     case 'start': Rec.start(); break;
     case 'pause': Rec.pause(); break;
