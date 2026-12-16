@@ -200,7 +200,7 @@ table.splits .num.all { background: var(--accent); color: #fff; }
       <button class="small" id="hrBtn" data-act="hr">Connect</button>
     </div>
     <div class="muted small-text" id="connHint">Press <b>CONNECT</b> on the console, then tap Connect bike. <button class="link small-text" data-act="demo">Try the demo bike</button></div>
-    <div class="muted small-text" id="hrHint">Fitbit Air: in the Google Health app, tap <b>Connections</b>, your Fitbit, then <b>Share heart rate</b> and <b>Get started</b>. Then tap Connect here. <button class="link small-text" data-act="hrAll">Not listed? Show all devices</button></div>
+    <div class="muted small-text" id="hrHint">Fitbit Air: in the Google Health app, tap <b>Connections</b>, your Fitbit, then <b>Share heart rate</b> and <b>Get started</b>. It then connects with the bike, or tap Connect here. <button class="link small-text" data-act="hrAll">Not listed? Show all devices</button></div>
   </div>
 
   <div class="hero">
@@ -291,6 +291,8 @@ table.splits .num.all { background: var(--accent); color: #fff; }
     <label class="setting"><span><span>Start when I pedal</span><div class="desc">Recording starts on the first pedal stroke after you connect.</div></span><input type="checkbox" id="sAutoStart"></label>
     <label class="setting"><span><span>Follow the console's START and STOP</span><div class="desc">If the console reports them, START begins or resumes and STOP pauses.</div></span><input type="checkbox" id="sFollow"></label>
     <label class="setting"><span><span>Keep the screen on</span><div class="desc">While connected.</div></span><input type="checkbox" id="sAwake"></label>
+    <label class="setting"><span><span>Connect heart rate with the bike</span><div class="desc">After the bike connects, the app connects your Fitbit (or strap) too.</div></span><input type="checkbox" id="sAutoHr"></label>
+    <label class="setting"><span><span>Bike gone: let go after</span><div class="desc">Minutes without the bike before the app disconnects heart rate and saves the ride.</div></span><span><input type="number" id="sHrTimeout" inputmode="numeric" min="1" max="120" style="width:70px"> min</span></label>
     <label class="setting"><span><span>Max heart rate</span><div class="desc">Shows heart rate as a % of your max in the splits. Leave blank to show bpm only.</div></span><input type="number" id="sMaxHr" inputmode="numeric" min="100" max="230" placeholder="e.g. 185" style="width:90px"></label>
     <label class="setting"><span><span>Calories</span><div class="desc">Console number, or an estimate from the work you did (watts × time, 24 % efficiency). The console's is usually higher.</div></span>
       <select id="sCal"><option value="bike">Console</option><option value="work">From watts</option></select></label>
@@ -347,7 +349,7 @@ table.splits .num.all { background: var(--accent); color: #fff; }
 
 <script>
 'use strict';
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 
 /* =====================================================================
    Helpers
@@ -409,6 +411,8 @@ const settings = Object.assign({
   shortcutName: 'Echo Bike to Health',
   maxHr: '',
   splitMode: 'auto',
+  autoHr: true,
+  hrTimeoutMin: 15,
 }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
 function saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
 
@@ -598,6 +602,7 @@ function onBikeData(dv) {
   live.lastHex = hex(dv);
   live.lastParsed = r;
   live.bikeAt = Date.now();
+  if (Bike.lostAt && Bike.state === 'on') Bike.lostAt = null;
   if (r.power != null) live.power = Math.max(0, r.power);
   if (r.cadence != null) live.cadence = r.cadence;
   if (r.speed != null) live.speed = r.speed;
@@ -635,31 +640,68 @@ function onMachineStatus(dv) {
 /* =====================================================================
    Bluetooth connections
    ===================================================================== */
-const Bike = { device: null, state: 'off', want: false, retries: 0, demoTimer: null };
+const Bike = { device: null, state: 'off', want: false, retries: 0, demoTimer: null, lostAt: null, gaveUp: false };
 const Strap = { device: null, state: 'off', want: false, retries: 0 };
 
 function haveBluetooth() { return !!(navigator.bluetooth && navigator.bluetooth.requestDevice); }
 
+/* Devices used before are remembered so browsers that support
+   getDevices() (Bluefy, Chrome with the flag) reconnect without a picker. */
+const DEVICES_KEY = 'echolog.devices';
+function savedDevices() { try { return JSON.parse(localStorage.getItem(DEVICES_KEY) || '{}'); } catch (e) { return {}; } }
+function saveDevice(kind, device) {
+  const all = savedDevices();
+  all[kind] = { id: device.id, name: device.name || '' };
+  localStorage.setItem(DEVICES_KEY, JSON.stringify(all));
+}
+async function knownDevice(kind) {
+  const saved = savedDevices()[kind];
+  if (!saved || !navigator.bluetooth || typeof navigator.bluetooth.getDevices !== 'function') return null;
+  try {
+    const list = await navigator.bluetooth.getDevices();
+    return list.find(d => d.id === saved.id) || null;
+  } catch (e) { return null; }
+}
+
+// Named handlers, so a reconnect never adds a second listener.
+const onIndoorBikeData = ev => onBikeData(ev.target.value);
+const onStatusEvent = ev => onMachineStatus(ev.target.value);
+const onHrEvent = ev => {
+  const v = parseHeartRate(ev.target.value);
+  if (v) { live.strapHr = v; live.strapAt = Date.now(); renderLive(); }
+};
+
 async function connectBike(showAll) {
   if (!haveBluetooth()) { $('#nobt').classList.remove('hidden'); return; }
   try {
+    let device = showAll ? null : await knownDevice('bike');
+    if (device) {
+      try { await useBikeDevice(device); return; } catch (e) { device = null; }
+    }
     const optional = [UUID.HR_SERVICE, UUID.DEVICE_INFO, UUID.BATTERY];
     const opts = showAll
       ? { acceptAllDevices: true, optionalServices: [UUID.FTMS, ...optional] }
       : { filters: [{ services: [UUID.FTMS] }], optionalServices: optional };
-    const device = await navigator.bluetooth.requestDevice(opts);
-    stopDemo();
-    Bike.device = device;
-    Bike.want = true;
-    Bike.retries = 0;
-    device.addEventListener('gattserverdisconnected', onBikeDisconnected);
-    await setupBike();
+    device = await navigator.bluetooth.requestDevice(opts);
+    await useBikeDevice(device);
   } catch (e) {
     if (e && e.name === 'NotFoundError') return; // user cancelled the picker
     console.error(e);
     setBikeState('off');
     toast('Bike: ' + (e.message || e));
   }
+}
+
+async function useBikeDevice(device) {
+  stopDemo();
+  Bike.device = device;
+  Bike.want = true;
+  Bike.retries = 0;
+  device.removeEventListener('gattserverdisconnected', onBikeDisconnected);
+  device.addEventListener('gattserverdisconnected', onBikeDisconnected);
+  await setupBike();
+  saveDevice('bike', device);
+  if (settings.autoHr && Strap.state === 'off') autoConnectStrap();
 }
 
 async function setupBike() {
@@ -670,11 +712,13 @@ async function setupBike() {
   try { svc = await server.getPrimaryService(UUID.FTMS); }
   catch (e) { throw new Error('This device has no fitness machine service. Pick the Rogue console.'); }
   const ch = await svc.getCharacteristic(UUID.INDOOR_BIKE_DATA);
-  ch.addEventListener('characteristicvaluechanged', ev => onBikeData(ev.target.value));
+  ch.removeEventListener('characteristicvaluechanged', onIndoorBikeData);
+  ch.addEventListener('characteristicvaluechanged', onIndoorBikeData);
   await ch.startNotifications();
   try {
     const st = await svc.getCharacteristic(UUID.MACHINE_STATUS);
-    st.addEventListener('characteristicvaluechanged', ev => onMachineStatus(ev.target.value));
+    st.removeEventListener('characteristicvaluechanged', onStatusEvent);
+    st.addEventListener('characteristicvaluechanged', onStatusEvent);
     await st.startNotifications();
   } catch (e) { live.statusLog.unshift('no machine status: ' + e.message); }
   try {
@@ -683,7 +727,10 @@ async function setupBike() {
   } catch (e) { /* optional */ }
   live.lastBikeDist = null;
   live.lastBikeEnergy = null;
+  live.bikeAt = Date.now();
   Bike.retries = 0;
+  Bike.lostAt = null;
+  Bike.gaveUp = false;
   setBikeState('on');
   keepAwake(true);
   Rec.onConnected();
@@ -693,13 +740,14 @@ function onBikeDisconnected() {
   setBikeState('off');
   live.lastBikeDist = null;
   live.lastBikeEnergy = null;
-  if (!Bike.want || !Bike.device) return;
-  if (Bike.retries >= 12) { toast('Lost the bike. Tap Connect bike.'); return; }
+  if (!Bike.lostAt) Bike.lostAt = Date.now();
+  if (!Bike.want || !Bike.device || Bike.gaveUp) return;
+  // Keep trying until the give-up time; the watchdog ends it.
   const wait = Math.min(1000 * 2 ** Bike.retries, 10000);
   Bike.retries++;
-  setBikeState('busy', 'Reconnecting…');
+  setBikeState('busy', 'Bike lost, reconnecting…');
   setTimeout(() => {
-    if (!Bike.want) return;
+    if (!Bike.want || Bike.gaveUp) return;
     setupBike().catch(() => onBikeDisconnected());
   }, wait);
 }
@@ -713,23 +761,40 @@ function disconnectBike() {
   keepAwake(false);
 }
 
-async function connectStrap(showAll) {
+/* After the bike connects, bring heart rate in too: a remembered device
+   connects silently; otherwise the picker opens (if the browser allows a
+   second picker from the same tap). */
+async function autoConnectStrap() {
+  const known = await knownDevice('hr');
+  if (known) {
+    try { await useStrapDevice(known); return; } catch (e) { /* fall through to the picker */ }
+  }
+  await connectStrap(false, true);
+}
+
+async function connectStrap(showAll, auto) {
   if (!haveBluetooth()) { $('#nobt').classList.remove('hidden'); return; }
   try {
     const opts = showAll
       ? { acceptAllDevices: true, optionalServices: [UUID.HR_SERVICE] }
       : { filters: [{ services: [UUID.HR_SERVICE] }] };
     const device = await navigator.bluetooth.requestDevice(opts);
-    Strap.device = device;
-    Strap.want = true;
-    Strap.retries = 0;
-    device.addEventListener('gattserverdisconnected', onStrapDisconnected);
-    await setupStrap();
+    await useStrapDevice(device);
   } catch (e) {
     if (e && e.name === 'NotFoundError') return;
     setStrapState('off');
-    toast('Heart rate: ' + (e.message || e));
+    if (auto) toast('Tap Connect next to Heart rate to add your Fitbit');
+    else toast('Heart rate: ' + (e.message || e));
   }
+}
+async function useStrapDevice(device) {
+  Strap.device = device;
+  Strap.want = true;
+  Strap.retries = 0;
+  device.removeEventListener('gattserverdisconnected', onStrapDisconnected);
+  device.addEventListener('gattserverdisconnected', onStrapDisconnected);
+  await setupStrap();
+  saveDevice('hr', device);
 }
 async function setupStrap() {
   setStrapState('busy');
@@ -738,10 +803,8 @@ async function setupStrap() {
   try { svc = await server.getPrimaryService(UUID.HR_SERVICE); }
   catch (e) { throw new Error('That device isn\'t sharing heart rate. Turn on Share heart rate on the Fitbit first.'); }
   const ch = await svc.getCharacteristic(UUID.HR_MEASUREMENT);
-  ch.addEventListener('characteristicvaluechanged', ev => {
-    const v = parseHeartRate(ev.target.value);
-    if (v) { live.strapHr = v; live.strapAt = Date.now(); renderLive(); }
-  });
+  ch.removeEventListener('characteristicvaluechanged', onHrEvent);
+  ch.addEventListener('characteristicvaluechanged', onHrEvent);
   await ch.startNotifications();
   Strap.retries = 0;
   setStrapState('on');
@@ -757,6 +820,36 @@ function disconnectStrap() {
   if (Strap.device && Strap.device.gatt && Strap.device.gatt.connected) Strap.device.gatt.disconnect();
   Strap.device = null;
   setStrapState('off');
+}
+
+/* Watchdog: once the bike has been gone (disconnected, or silent) for the
+   set time, stop retrying, let go of the heart-rate device and save the ride. */
+function bikeWatchdog() {
+  if (Bike.demoTimer) return;
+  const limit = Math.max(1, parseFloat(settings.hrTimeoutMin) || 15) * 60000;
+  const now = Date.now();
+  if (Bike.state === 'on' && live.bikeAt && now - live.bikeAt > STALE_MS * 4 && !Bike.lostAt) Bike.lostAt = live.bikeAt;
+  if (!Bike.lostAt || Bike.gaveUp) return;
+  const left = limit - (now - Bike.lostAt);
+  if (left > 0) {
+    if (Strap.state !== 'off' || Rec.ride) {
+      const what = Strap.state !== 'off' ? 'heart rate disconnects' : 'ride saves';
+      $('#bikeLabel').textContent = `Bike lost. ${what[0].toUpperCase() + what.slice(1)} in ${fmtDur(left / 1000)}`;
+    }
+    return;
+  }
+  Bike.gaveUp = true;
+  Bike.want = false;
+  const hadHr = Strap.state !== 'off';
+  if (hadHr) disconnectStrap();
+  if (Bike.device && Bike.device.gatt && Bike.device.gatt.connected) Bike.device.gatt.disconnect();
+  setBikeState('off');
+  keepAwake(false);
+  const hadRide = !!Rec.ride;
+  if (hadRide) Rec.finish(true);
+  const mins = Math.round(limit / 60000);
+  const did = [hadHr && 'heart rate disconnected', hadRide && 'ride saved'].filter(Boolean).join(', ');
+  if (did) toast(`Bike gone ${mins} min: ${did}`, 8000);
 }
 
 function setBikeState(state, text) {
@@ -936,12 +1029,12 @@ const Rec = {
     try { localStorage.setItem(DRAFT_KEY, JSON.stringify(this.ride)); } catch (e) { /* storage full */ }
   },
   clearDraft() { localStorage.removeItem(DRAFT_KEY); },
-  async finish() {
+  async finish(auto) {
     if (!this.ride) return;
     if (this.state === 'recording') { this.tick(); this.state = 'paused'; renderControls(); }
     const ride = this.ride;
     if (ride.samples.p.length < 10) {
-      if (await ask('This ride is under 10 seconds, too short to save. Discard it?', 'Discard')) this.discard();
+      if (auto || await ask('This ride is under 10 seconds, too short to save. Discard it?', 'Discard')) this.discard();
       return;
     }
     trimTrailingIdle(ride);
@@ -955,8 +1048,7 @@ const Rec = {
     if (this.state === 'armed') { this.state = 'idle'; this.rearmWhenStill = true; }
     renderControls();
     renderLive();
-    toast('Ride saved');
-    location.hash = '#ride/' + ride.id;
+    if (!auto) { toast('Ride saved'); location.hash = '#ride/' + ride.id; }
   },
   discard() {
     this.ride = null;
@@ -1582,6 +1674,7 @@ function debugText() {
     `Parsed: ${JSON.stringify(live.lastParsed)}`,
     `Machine features: ${live.features || 'n/a'}`,
     `Console distance seen: ${live.haveBikeDist}, console calories seen: ${live.haveBikeEnergy}`,
+    `getDevices: ${!!(navigator.bluetooth && navigator.bluetooth.getDevices)}, remembered: ${JSON.stringify(savedDevices())}, bike lost: ${Bike.lostAt ? Math.round((Date.now() - Bike.lostAt) / 1000) + ' s' : 'no'}`,
     `Heart rate: ${Strap.device ? (Strap.device.name || 'device') + ' (' + Strap.state + ')' : 'none'}, last ${live.strapHr || '-'} bpm, from console ${live.bikeHr || '-'} bpm`,
     `Status log:\n  ${live.statusLog.join('\n  ') || 'none'}`,
   ].join('\n');
@@ -1664,6 +1757,17 @@ bindSetting('#sFollow', 'followConsole', 'check');
 bindSetting('#sAwake', 'keepAwake', 'check');
 bindSetting('#sCal', 'calSource', 'value');
 bindSetting('#sShortcut', 'shortcutName', 'value');
+bindSetting('#sAutoHr', 'autoHr', 'check');
+{
+  const el = $('#sHrTimeout');
+  el.value = settings.hrTimeoutMin;
+  el.addEventListener('change', () => {
+    const v = parseInt(el.value, 10);
+    settings.hrTimeoutMin = v >= 1 && v <= 120 ? v : 15;
+    el.value = settings.hrTimeoutMin;
+    saveSettings();
+  });
+}
 {
   const el = $('#sMaxHr');
   el.value = settings.maxHr || '';
@@ -1707,6 +1811,7 @@ setInterval(() => {
     Rec.rearmWhenStill = false;
     if (settings.autoStart && Bike.state === 'on') { Rec.state = 'armed'; renderControls(); }
   }
+  bikeWatchdog();
   pushLiveBuffer();
   renderLive();
   if (Rec.ride && Rec.ride.laps.length > 1) renderLiveLaps();
