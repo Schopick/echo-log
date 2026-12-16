@@ -396,6 +396,14 @@ html.land #view-ride > #ivCard { grid-column: 2; margin: 0; }
 .cal-info { margin-top: 8px; min-height: 18px; }
 .cal-info a { color: var(--accent); margin-left: 8px; cursor: pointer; text-decoration: underline; }
 html[data-theme="matrix"] .cal-grid .c { text-transform: none; letter-spacing: 0; }
+.heart-tiles, html.land .heart-tiles { grid-template-columns: repeat(3, 1fr); }
+.heart-tiles .value { font-size: 24px; }
+.trend-bars { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; align-items: end; height: 110px; margin-top: 18px; }
+.trend-bars .b { position: relative; height: 100%; display: flex; align-items: flex-end; }
+.trend-bars .b i { display: block; width: 100%; min-height: 2px; background: var(--series-hr); border-radius: 4px 4px 0 0; }
+.trend-bars .b.now i { background: var(--series-hr); }
+.trend-bars .b span { position: absolute; left: 50%; transform: translateX(-50%); font-size: 11px; color: var(--text-primary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.trend-axis { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; font-size: 10px; color: var(--text-secondary); margin-top: 4px; text-align: center; }
 .hidden { display: none !important; }
 </style>
 </head>
@@ -458,7 +466,7 @@ html[data-theme="matrix"] .cal-grid .c { text-transform: none; letter-spacing: 0
     <div class="tile"><div class="label">Distance</div><div class="value"><span id="mDist">0.00</span><span class="unit">km</span></div></div>
     <div class="tile"><div class="label">Cadence</div><div class="value"><span id="mCad">--</span><span class="unit">rpm</span></div><div class="sub" id="mCadSub"></div></div>
     <div class="tile"><div class="label">Speed</div><div class="value"><span id="mSpeed">--</span><span class="unit">km/h</span></div></div>
-    <div class="tile hr-tile"><div class="label">Heart rate</div><div class="value"><span id="mHr">--</span><span class="unit">bpm</span></div><div class="sub" id="mHrSub"></div><div class="zbar hidden" id="mZbar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="tile hr-tile"><div class="label">Heart rate</div><div class="value"><span id="mHr">--</span><span class="unit">bpm</span></div><div class="sub" id="mHrSub"></div><div class="sub" id="mHrSub2"></div><div class="zbar hidden" id="mZbar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
   </div>
 
   <div class="state" id="recState">Not recording</div>
@@ -469,6 +477,10 @@ html[data-theme="matrix"] .cal-grid .c { text-transform: none; letter-spacing: 0
   <div class="card" style="margin-top:12px">
     <div class="chart-title"><span><b>Power</b>, last 2 minutes <span id="liveKey"></span></span><span>W</span></div>
     <div class="chart-wrap"><canvas id="liveChart"></canvas></div>
+  </div>
+  <div class="card hidden" style="margin-top:12px" id="liveHrCard">
+    <div class="chart-title"><span><b>Heart rate</b>, last 2 minutes</span><span>bpm</span></div>
+    <div class="chart-wrap"><canvas id="liveHrChart"></canvas></div>
   </div>
 
   <div id="liveLaps"></div>
@@ -481,6 +493,18 @@ html[data-theme="matrix"] .cal-grid .c { text-transform: none; letter-spacing: 0
   <div class="tiles" id="streaks"></div>
   <h3>Calendar</h3>
   <div class="card"><div id="cal" class="cal"></div><div id="calInfo" class="cal-info muted small-text">Tap a day to see its rides.</div></div>
+  <div id="heartTrends" class="hidden">
+    <h3>Heart trends</h3>
+    <div class="card">
+      <div class="chart-title"><span><b>Training load</b>, per week</span><span>TRIMP</span></div>
+      <div id="loadBars"></div>
+    </div>
+    <div class="card" style="margin-top:8px">
+      <div class="chart-title"><span><b>Watts per beat</b>, ride by ride</span><span>W/bpm</span></div>
+      <div class="chart-wrap"><canvas id="efChart"></canvas></div>
+      <div class="muted small-text" style="margin-top:6px">Rising over the weeks for the same kind of ride means you're getting fitter. Interval rides and steady rides aren't comparable.</div>
+    </div>
+  </div>
   <h3>Totals</h3>
   <div class="totals" id="totals"></div>
   <h3>Rides</h3>
@@ -509,8 +533,9 @@ html[data-theme="matrix"] .cal-grid .c { text-transform: none; letter-spacing: 0
   <div class="tiles" id="dTiles"></div>
 
   <div id="dZonesWrap" class="hidden">
-    <h3>Heart-rate zones</h3>
-    <div class="card"><div class="zones" id="dZones"></div><div class="muted small-text" id="dZonesNote" style="margin-top:10px"></div></div>
+    <h3>Heart rate</h3>
+    <div class="tiles heart-tiles" id="dHeart"></div>
+    <div class="card" style="margin-top:8px"><div class="zones" id="dZones"></div><div class="muted small-text" id="dZonesNote" style="margin-top:10px"></div></div>
   </div>
 
   <h3>Charts</h3>
@@ -645,7 +670,7 @@ html[data-theme="matrix"] .cal-grid .c { text-transform: none; letter-spacing: 0
 
 <script>
 'use strict';
-const VERSION = '1.9.0';
+const VERSION = '1.10.0';
 
 /* =====================================================================
    Helpers
@@ -1442,6 +1467,7 @@ const Rec = {
       ride.workout.log = ride.workout.log.filter(l => l.i1 > l.i0);
     }
     delete ride.workoutOff;
+    if (maxOf(ride.samples.h) != null) ride.heart = heartStats(ride.samples);
     if (Ghost.ride && Ghost.ride.id !== ride.id) {
       const metric = ghostMetric();
       const n = ride.samples.p.length;
@@ -1631,24 +1657,42 @@ class LineChart {
       return;
     }
     vmax = Math.max(vmax, this.o.minMax);
-    const step = niceStep(vmax / 4);
-    const top = Math.ceil(vmax * 1.05 / step) * step;
-    const y = v => padT + ph - (v / top) * ph;
+    let bot = 0;
+    if (this.o.floor) {
+      // Heart rate and ratios don't need a zero baseline: start just under the lowest value.
+      let vmin = Infinity;
+      for (const a of [data, cmp ? cmp.data : []]) for (const v of a) if (v != null && v < vmin) vmin = v;
+      if (this.o.refs) for (const r of this.o.refs) if (r.v < vmin && r.v >= vmin - 15) vmin = r.v;
+      const st0 = niceStep(Math.max(vmax - vmin, this.o.minMax / 4) / 4);
+      bot = Math.max(0, Math.floor((vmin - st0 * 0.25) / st0) * st0);
+      vmax = Math.max(vmax, bot + this.o.minMax / 4);
+    }
+    const step = niceStep((vmax - bot) / 4);
+    const top = Math.ceil((bot + (vmax - bot) * 1.05) / step) * step;
+    const y = v => padT + ph - ((v - bot) / (top - bot)) * ph;
     const span = Math.max(1, (this.o.span || n) - 1);
     const x = i => padL + (i / span) * pw;
     // grid + y labels
     ctx.strokeStyle = grid; ctx.lineWidth = 1; ctx.fillStyle = textSec; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-    for (let v = 0; v <= top + 1e-9; v += step) {
+    const dec = step < 1 ? (step < 0.1 ? 2 : 1) : 0;
+    for (let v = bot; v <= top + 1e-9; v += step) {
       const yy = Math.round(y(v)) + 0.5;
       ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(W - padR, yy); ctx.stroke();
-      ctx.fillText(String(Math.round(v)), padL - 6, yy);
+      ctx.fillText(v.toFixed(dec), padL - 6, yy);
     }
     // x labels (elapsed time)
     const x0 = this.o.x0 || 0;
     const totalSecs = span;
     const tstep = [10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600].find(s => totalSecs / s <= 5) || 7200;
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    if (this.o.relative) {
+    if (this.o.xfmt) {
+      const k = Math.min(n, Math.max(2, Math.floor(pw / 70)));
+      for (let j = 0; j < k; j++) {
+        const i = Math.round(j * (n - 1) / Math.max(1, k - 1));
+        ctx.textAlign = j === 0 ? 'left' : j === k - 1 ? 'right' : 'center';
+        ctx.fillText(this.o.xfmt(i), j === k - 1 ? W - padR : x(i), H - padB + 5);
+      }
+    } else if (this.o.relative) {
       for (let rel = 0; rel >= -totalSecs; rel -= tstep) {
         ctx.textAlign = rel === 0 ? 'right' : 'center';
         ctx.fillText(rel === 0 ? 'now' : `${rel} s`, x(totalSecs + rel), H - padB + 5);
@@ -1675,8 +1719,25 @@ class LineChart {
       }
       ctx.stroke();
     };
+    // reference lines (e.g. zone edges), quiet and labelled on the left
+    if (this.o.refs) {
+      ctx.save();
+      ctx.setLineDash([3, 4]); ctx.lineWidth = 1; ctx.strokeStyle = textSec; ctx.globalAlpha = 0.7;
+      for (const r of this.o.refs) {
+        if (r.v <= bot || r.v >= top) continue;
+        const yy = Math.round(y(r.v)) + 0.5;
+        ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(W - padR, yy); ctx.stroke();
+      }
+      ctx.restore();
+      ctx.fillStyle = textSec; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+      for (const r of this.o.refs) if (r.v > bot && r.v < top) ctx.fillText(r.label, padL + 4, y(r.v) - 2);
+    }
     if (cmp) line(cmp.data, cmpColor);
     line(data, color);
+    if (this.o.dots) {
+      ctx.fillStyle = color; ctx.strokeStyle = surface; ctx.lineWidth = 2;
+      data.forEach((v, i) => { if (v == null) return; ctx.beginPath(); ctx.arc(x(i), y(v), 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+    }
     // average reference line
     if (this.o.avg != null && isFinite(this.o.avg)) {
       const yy = y(this.o.avg);
@@ -1706,7 +1767,7 @@ class LineChart {
       };
       if (cv2 != null) dot(cv2, cmpColor);
       if (v != null) dot(v, color);
-      const when = this.o.relative ? `${i - span} s` : fmtDur(x0 + i);
+      const when = this.o.xfmt ? this.o.xfmt(i) : this.o.relative ? `${i - span} s` : fmtDur(x0 + i);
       const fmtV = val => val == null ? '–' : fmtNum(val, this.o.decimals) + ' ' + this.o.unit;
       this.tip.textContent = cmp
         ? `${when} · you ${fmtV(v)} · ${cmp.label || 'ghost'} ${fmtV(cv2)}`
@@ -1757,11 +1818,43 @@ function zoneTimes(h, max = maxHr()) {
   for (const v of h) if (v) t[hrZone(v, max).z]++;
   return t;
 }
+/* Heart stats for one ride.
+   ef: watts per heartbeat = avg watts / avg bpm over seconds with both (pedalling, heart rate on).
+   drift: how much heart rate rose against watts from the first half to the second, in %
+          ((ef1 - ef2) / ef1); under 5 % on a steady ride is usually read as good endurance.
+   trimp: training load, Edwards' TRIMP = minutes in each zone x zone number (1 to 5). */
+function heartStats(S, max = maxHr()) {
+  const idx = [];
+  for (let i = 0; i < S.p.length; i++) if (S.h[i] && S.p[i] > 0) idx.push(i);
+  const efOf = ix => { const p = mean(ix.map(i => S.p[i])), h = mean(ix.map(i => S.h[i])); return p && h ? p / h : null; };
+  const ef = idx.length >= 120 ? efOf(idx) : null;
+  let drift = null;
+  if (idx.length >= 600) {
+    const a = efOf(idx.slice(0, idx.length >> 1)), b = efOf(idx.slice(idx.length >> 1));
+    if (a && b) drift = Math.round((a - b) / a * 1000) / 10;
+  }
+  let trimp = null;
+  if (max && maxOf(S.h) != null) {
+    const t = zoneTimes(S.h, max);
+    trimp = Math.round(t.reduce((a, secs, z) => a + secs / 60 * z, 0));
+  }
+  return { ef: ef == null ? null : Math.round(ef * 100) / 100, drift, trimp, max: max || null, n: idx.length };
+}
+function renderHeartTiles(ride) {
+  const H = heartStats(ride.samples);
+  const tile = (label, v, sub) => `<div class="tile"><div class="label">${label}</div><div class="value">${v}</div><div class="sub">${sub}</div></div>`;
+  $('#dHeart').innerHTML = [
+    tile('Watts per beat', H.ef == null ? '--' : H.ef.toFixed(2), H.ef == null ? 'needs 2 min of heart rate' : 'avg W ÷ bpm'),
+    tile('Drift', H.drift == null ? '--' : `${H.drift > 0 ? '+' : ''}${H.drift.toFixed(1)}%`, H.drift == null ? 'needs 10 min' : H.drift <= 5 ? 'steady, under 5%' : 'heart rate rose'),
+    tile('Training load', H.trimp == null ? '--' : H.trimp, H.trimp == null ? 'set max heart rate' : 'zone × minutes'),
+  ].join('');
+}
 function renderZones(ride) {
   const wrap = $('#dZonesWrap');
   const S = ride.samples;
   if (maxOf(S.h) == null) { wrap.classList.add('hidden'); return; }
   wrap.classList.remove('hidden');
+  renderHeartTiles(ride);
   const max = maxHr();
   if (!max) {
     $('#dZones').innerHTML = '';
@@ -2214,6 +2307,13 @@ const num = (id, lo, hi, d) => { const v = Math.round(Number($(id).value)); retu
    Ride screen rendering
    ===================================================================== */
 const liveChart = new LineChart($('#liveChart'), { unit: 'W', colorVar: '--series-power', span: 120, minMax: 100, relative: true });
+const liveHrChart = new LineChart($('#liveHrChart'), { unit: 'bpm', colorVar: '--series-hr', span: 120, minMax: 100, relative: true, floor: true });
+const hrBuffer = [];
+/* Zone edges as quiet reference lines on heart-rate charts. */
+function zoneRefs() {
+  const max = maxHr();
+  return max ? ZONES.slice(1).map(Z => ({ v: Math.round(max * Z.lo / 100), label: `Z${Z.z}` })) : null;
+}
 
 function renderLive() {
   const p = curPower(), c = curCadence(), s = curSpeed(), h = curHr();
@@ -2231,9 +2331,9 @@ function renderLive() {
     $('#mPowerSub').textContent = `avg ${fmtNum(mean(S.p))} · max ${fmtNum(maxOf(S.p))}`;
     const ac = mean(S.c.map(v => (v > 0 ? v : null)));
     $('#mCadSub').textContent = ac == null ? '' : `avg ${Math.round(ac)}`;
-    const ah = mean(S.h);
-    const zt = renderLiveZone(h);
-    $('#mHrSub').textContent = [zt, ah == null ? '' : `avg ${Math.round(ah)}`].filter(Boolean).join(' · ');
+    const ah = mean(S.h), mh = maxOf(S.h);
+    $('#mHrSub').textContent = renderLiveZone(h);
+    $('#mHrSub2').textContent = ah == null ? '' : `avg ${Math.round(ah)} · max ${mh}`;
     const lapStart = r.laps[r.laps.length - 1];
     $('#mLap').textContent = r.laps.length > 1 ? `lap ${r.laps.length}: ${fmtDur(S.p.length - lapStart)}` : '';
   } else {
@@ -2242,7 +2342,7 @@ function renderLive() {
     $('#mKcal').textContent = '0';
     $('#mKcalSub').textContent = 'kcal';
     $('#mPowerSub').textContent = 'avg -- · max --';
-    $('#mCadSub').textContent = ''; $('#mHrSub').textContent = renderLiveZone(h); $('#mLap').textContent = '';
+    $('#mCadSub').textContent = ''; $('#mHrSub').textContent = renderLiveZone(h); $('#mHrSub2').textContent = ''; $('#mLap').textContent = '';
   }
 }
 
@@ -2251,11 +2351,16 @@ function pushLiveBuffer() {
   liveBuffer.push(curPower());
   const t = Rec.ride && Rec.state === 'recording' ? Rec.ride.samples.p.length : 0;
   ghostBuffer.push(Ghost.ride && t ? (Ghost.ride.samples.p[t - 1] ?? null) : null);
+  hrBuffer.push(curHr());
   if (liveBuffer.length > 120) liveBuffer.shift();
   if (ghostBuffer.length > 120) ghostBuffer.shift();
+  if (hrBuffer.length > 120) hrBuffer.shift();
+  const hrOn = maxOf(hrBuffer) != null;
+  $('#liveHrCard').classList.toggle('hidden', !hrOn);
   if (document.visibilityState === 'visible' && $('#view-ride').classList.contains('active')) {
     const pad = a => Array(120 - a.length).fill(null).concat(a);
     liveChart.set(pad(liveBuffer), { x0: 0, span: 120, compare: Ghost.ride ? { data: pad(ghostBuffer), label: 'ghost' } : null });
+    if (hrOn) liveHrChart.set(pad(hrBuffer), { x0: 0, span: 120, refs: zoneRefs() });
   }
 }
 
@@ -2401,11 +2506,51 @@ function showCalDay(k) {
     : `<b>${esc(name)}</b>: no ride`;
 }
 
+/* Rides saved before v1.10 (or with a different max heart rate) get their heart stats filled in once. */
+async function fillHeartStats(rides) {
+  const max = maxHr() || null;
+  for (const r of rides) {
+    if (!r.stats || r.stats.avgHr == null) continue;
+    if (r.heart && r.heart.max === max) continue;
+    const full = await Store.get(r.id);
+    if (!full || !full.samples) continue;
+    full.heart = heartStats(full.samples, max);
+    await Store.put(full);
+    r.heart = full.heart;
+  }
+}
+let efChart = null;
+async function renderHeartTrends(rides) {
+  await fillHeartStats(rides);
+  const withHr = rides.filter(r => r.heart);
+  $('#heartTrends').classList.toggle('hidden', !withHr.length);
+  if (!withHr.length) return;
+  // Weekly training load, last 12 weeks.
+  const thisMon = mondayOf(new Date());
+  const weeks = Array.from({ length: 12 }, (_, i) => addDays(thisMon, -7 * (11 - i)));
+  const load = weeks.map(w => withHr.filter(r => mondayOf(r.start).getTime() === w.getTime()).reduce((a, r) => a + (r.heart.trimp || 0), 0));
+  const top = Math.max(...load);
+  const iTop = load.indexOf(top);
+  const wk = d => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  if (!maxHr()) $('#loadBars').innerHTML = '<div class="muted small-text" style="margin-top:8px">Set your max heart rate or age in <a href="#settings">Settings</a> to see training load.</div>';
+  else $('#loadBars').innerHTML = `<div class="trend-bars" role="img" aria-label="Training load per week, last 12 weeks">${load.map((v, i) => {
+      const h = top ? v / top * 86 : 0;
+      const lab = (i === 11 || (i === iTop && v)) ? `<span style="bottom:calc(${h}% + 2px)">${v}</span>` : '';
+      return `<div class="b${i === 11 ? ' now' : ''}" title="Week of ${esc(wk(weeks[i]))}: ${v}">${lab}<i style="height:${h}%"></i></div>`;
+    }).join('')}</div>
+    <div class="trend-axis">${weeks.map((w, i) => `<span>${i % 3 === 2 ? esc(wk(w)) : ''}</span>`).join('')}</div>`;
+  // Watts per beat, ride by ride (last 30 with enough heart-rate data).
+  const pts = withHr.filter(r => r.heart.ef != null).sort((a, b) => a.start - b.start).slice(-30);
+  if (!efChart) efChart = new LineChart($('#efChart'), { unit: 'W/bpm', colorVar: '--series-hr', minMax: 0.2, floor: true, decimals: 2, dots: true });
+  efChart.set(pts.map(r => r.heart.ef), { span: pts.length, xfmt: i => pts[i] ? new Date(pts[i].start).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '' });
+}
+
 async function renderHistory() {
   const rides = await Store.list();
   const real = rides.filter(r => !r.demo);
   renderGoal(real);
   renderCalendar(real);
+  renderHeartTrends(real);
   const now = new Date();
   const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7)).getTime();
   const month1 = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
@@ -2484,7 +2629,7 @@ async function renderDetail(id) {
     const key = withGhost ? ` <span style="margin-left:8px"><i class="sw you"></i>this ride <i class="sw ghost" style="margin-left:6px"></i>ghost</span>` : '';
     wrap.innerHTML = `<div class="chart-title"><span><b>${name}</b>${key}</span><span>${unit}</span></div><div class="chart-wrap"><canvas></canvas></div>`;
     box.appendChild(wrap);
-    const ch = new LineChart(wrap.querySelector('canvas'), { unit, colorVar, avg: withGhost ? null : avg, decimals: dec, minMax });
+    const ch = new LineChart(wrap.querySelector('canvas'), { unit, colorVar, avg: withGhost ? null : avg, decimals: dec, minMax, floor: k === 'h' });
     ch.set(S[k], { span: withGhost ? Math.max(S[k].length, ghostRide.samples.p.length) : S[k].length, compare: withGhost ? { data: ghostRide.samples.p, label: 'ghost' } : null });
     detailCharts[k] = ch;
   }
