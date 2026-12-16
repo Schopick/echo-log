@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#111111">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Echo Log</title>
@@ -178,10 +178,96 @@ table.splits .num.all { background: var(--accent); color: #fff; }
 .delta.down::before { content: '▼ '; color: var(--critical); }
 .summary-line { color: var(--text-secondary); font-size: 15px; margin: -6px 0 12px; font-variant-numeric: tabular-nums; }
 .summary-line b { color: var(--text-primary); }
+.conn-card { padding: 0; overflow: hidden; }
+.conn-head {
+  display: flex; align-items: center; gap: 14px; width: 100%; background: none; border-radius: 0;
+  padding: 12px 14px; text-align: left; font-weight: 500; font-size: 14px;
+}
+.conn-head:active { transform: none; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip-k { color: var(--text-secondary); font-size: 12px; letter-spacing: .08em; }
+.chev { margin-left: auto; color: var(--text-secondary); transition: transform .2s; }
+.conn-card.collapsed .chev { transform: rotate(-90deg); }
+.conn-body { padding: 0 14px 14px; }
+.conn-card.collapsed .conn-body { display: none; }
+#rain { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; display: none; }
+
+/* ================= MATRIX LOOK ================= */
+html[data-theme="matrix"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface-1: rgba(0, 14, 3, 0.88);
+  --surface-2: rgba(0, 38, 10, 0.92);
+  --line: rgba(0, 255, 65, 0.18);
+  --text-primary: #c9ffd5;
+  --text-secondary: #3fae5c;
+  --accent: #00ff41;
+  --series-power: #00ff41;
+  --series-cadence: #a6ff4d;
+  --series-speed: #00c46a;
+  --series-hr: #ff4646;
+  --good: #00ff41;
+  --warning: #e6ff00;
+  --critical: #ff4646;
+  --radius: 6px;
+  --glow: 0 0 6px rgba(0, 255, 65, .55), 0 0 18px rgba(0, 255, 65, .25);
+  --font-chart: 11px ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  background: #000;
+}
+html[data-theme="matrix"] body { background: transparent; }
+html[data-theme="matrix"] body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 40;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,0,0,.16) 3px);
+}
+html[data-theme="matrix"] #rain { display: block; opacity: .22; }
+html[data-theme="matrix"] .card,
+html[data-theme="matrix"] .tile,
+html[data-theme="matrix"] .ride-item { border: 1px solid var(--line); box-shadow: inset 0 0 24px rgba(0, 255, 65, .04); }
+html[data-theme="matrix"] h2 { color: var(--accent); text-shadow: var(--glow); text-transform: uppercase; letter-spacing: .12em; font-size: 18px; }
+html[data-theme="matrix"] h2::before { content: "> "; color: var(--text-secondary); text-shadow: none; }
+html[data-theme="matrix"] h2::after { content: "_"; animation: blink 1.1s steps(1) infinite; }
+html[data-theme="matrix"] h3 { color: var(--text-secondary); }
+html[data-theme="matrix"] h3::before { content: "// "; opacity: .6; }
+html[data-theme="matrix"] .hero .value,
+html[data-theme="matrix"] .tile .value,
+html[data-theme="matrix"] .ride-item .big,
+html[data-theme="matrix"] table.splits tr.total td { color: var(--accent); text-shadow: var(--glow); font-weight: 600; }
+html[data-theme="matrix"] .hero .value { font-size: 104px; letter-spacing: -.04em; }
+html[data-theme="matrix"] .tile .value { font-size: 30px; }
+html[data-theme="matrix"] .totals .tile .value { font-size: 20px; }
+html[data-theme="matrix"] .hero .label,
+html[data-theme="matrix"] .tile .label { letter-spacing: .16em; }
+html[data-theme="matrix"] button { background: rgba(0, 0, 0, .88); color: var(--accent); border: 1px solid rgba(0, 255, 65, .45); border-radius: 4px; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+html[data-theme="matrix"] button.primary,
+html[data-theme="matrix"] button.good { background: var(--accent); color: #001a06; border-color: var(--accent); box-shadow: var(--glow); }
+html[data-theme="matrix"] button.danger { color: var(--critical); border-color: var(--critical); }
+html[data-theme="matrix"] button.link { border: 0; text-transform: none; letter-spacing: 0; text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; }
+html[data-theme="matrix"] .conn-head { border: 0; text-transform: none; letter-spacing: 0; color: var(--text-primary); }
+html[data-theme="matrix"] .seg { background: rgba(0, 30, 8, .9); }
+html[data-theme="matrix"] .seg button { border: 0; color: var(--text-secondary); }
+html[data-theme="matrix"] .seg button.on { background: var(--accent); color: #001a06; box-shadow: var(--glow); }
+html[data-theme="matrix"] .dot.on { box-shadow: 0 0 8px var(--good); }
+html[data-theme="matrix"] .state.rec { color: var(--accent); text-shadow: var(--glow); }
+html[data-theme="matrix"] nav.tabs { background: rgba(0, 0, 0, .94); border-top: 1px solid var(--line); }
+html[data-theme="matrix"] nav.tabs a { text-transform: uppercase; letter-spacing: .08em; font-size: 11px; }
+html[data-theme="matrix"] nav.tabs a.active { text-shadow: var(--glow); }
+html[data-theme="matrix"] nav.tabs a.active svg { filter: drop-shadow(0 0 4px rgba(0, 255, 65, .8)); }
+html[data-theme="matrix"] .toast { background: var(--accent); color: #001a06; box-shadow: var(--glow); }
+html[data-theme="matrix"] .badge { background: transparent; border: 1px solid var(--line); color: var(--text-secondary); }
+html[data-theme="matrix"] input[type=text], html[data-theme="matrix"] input[type=number],
+html[data-theme="matrix"] select, html[data-theme="matrix"] textarea { background: #000; color: var(--accent); border: 1px solid rgba(0, 255, 65, .35); border-radius: 4px; }
+html[data-theme="matrix"] table.splits .num { background: transparent; border: 1px solid var(--line); color: var(--text-secondary); }
+html[data-theme="matrix"] table.splits .num.all { background: var(--accent); color: #001a06; border-color: var(--accent); }
+html[data-theme="matrix"] .banner { border: 1px solid var(--line); border-left: 4px solid var(--warning); }
+html[data-theme="matrix"] .banner.error { border-left-color: var(--critical); }
+html[data-theme="matrix"] .modal .card { border-color: rgba(0, 255, 65, .5); box-shadow: var(--glow); }
+html[data-theme="matrix"] pre.debug { background: #000; color: var(--accent); border: 1px solid var(--line); }
 .hidden { display: none !important; }
 </style>
 </head>
 <body>
+<canvas id="rain" aria-hidden="true"></canvas>
 <main>
 
 <!-- ================= RIDE ================= -->
@@ -192,7 +278,13 @@ table.splits .num.all { background: var(--accent); color: #fff; }
     <div class="row" style="margin-top:8px"><button class="small" data-act="demo">Try the demo bike</button></div>
   </div>
 
-  <div class="card stack">
+  <div class="card conn-card" id="connCard">
+    <button class="conn-head" data-act="toggleConn" aria-expanded="true" aria-controls="connBody">
+      <span class="chip"><span class="dot" id="bikeDot2"></span><span class="chip-k">BIKE</span> <span id="bikeChip">offline</span></span>
+      <span class="chip"><span class="dot" id="hrDot2"></span><span class="chip-k">HR</span> <span id="hrChip">offline</span></span>
+      <span class="chev" aria-hidden="true">▾</span>
+    </button>
+    <div class="conn-body stack" id="connBody">
     <div class="conn">
       <span class="pill"><span class="dot" id="bikeDot"></span><span id="bikeLabel">Bike not connected</span></span>
       <button class="small primary" id="bikeBtn" data-act="bike">Connect bike</button>
@@ -201,6 +293,7 @@ table.splits .num.all { background: var(--accent); color: #fff; }
     </div>
     <div class="muted small-text" id="connHint">Press <b>CONNECT</b> on the console, then tap Connect bike. <button class="link small-text" data-act="demo">Try the demo bike</button></div>
     <div class="muted small-text" id="hrHint">Fitbit Air: in the Google Health app, tap <b>Connections</b>, your Fitbit, then <b>Share heart rate</b> and <b>Get started</b>. It then connects with the bike, or tap Connect here. <button class="link small-text" data-act="hrAll">Not listed? Show all devices</button></div>
+    </div>
   </div>
 
   <div class="hero">
@@ -288,11 +381,16 @@ table.splits .num.all { background: var(--accent); color: #fff; }
 <section class="view" id="view-settings">
   <h2>Settings</h2>
   <div class="card">
+    <label class="setting"><span><span>Look</span><div class="desc">Matrix (green on black) or the classic look.</div></span>
+      <select id="sTheme"><option value="matrix">Matrix</option><option value="classic">Classic</option></select></label>
+    <label class="setting"><span><span>Digital rain</span><div class="desc">Falling code behind the Matrix look. Turn off to save battery.</div></span><input type="checkbox" id="sRain"></label>
+  </div>
+  <div class="card" style="margin-top:10px">
     <label class="setting"><span><span>Start when I pedal</span><div class="desc">Recording starts on the first pedal stroke after you connect.</div></span><input type="checkbox" id="sAutoStart"></label>
     <label class="setting"><span><span>Follow the console's START and STOP</span><div class="desc">If the console reports them, START begins or resumes and STOP pauses.</div></span><input type="checkbox" id="sFollow"></label>
     <label class="setting"><span><span>Keep the screen on</span><div class="desc">While connected.</div></span><input type="checkbox" id="sAwake"></label>
     <label class="setting"><span><span>Connect heart rate with the bike</span><div class="desc">After the bike connects, the app connects your Fitbit (or strap) too.</div></span><input type="checkbox" id="sAutoHr"></label>
-    <label class="setting"><span><span>Bike gone: let go after</span><div class="desc">Minutes without the bike before the app disconnects heart rate and saves the ride.</div></span><span><input type="number" id="sHrTimeout" inputmode="numeric" min="1" max="120" style="width:70px"> min</span></label>
+    <label class="setting"><span><span>Bike gone: let go after</span><div class="desc">Minutes without the bike before the app disconnects heart rate and saves the ride.</div></span><span style="white-space:nowrap"><input type="number" id="sHrTimeout" inputmode="numeric" min="1" max="120" style="width:64px"> min</span></label>
     <label class="setting"><span><span>Max heart rate</span><div class="desc">Shows heart rate as a % of your max in the splits. Leave blank to show bpm only.</div></span><input type="number" id="sMaxHr" inputmode="numeric" min="100" max="230" placeholder="e.g. 185" style="width:90px"></label>
     <label class="setting"><span><span>Calories</span><div class="desc">Console number, or an estimate from the work you did (watts × time, 24 % efficiency). The console's is usually higher.</div></span>
       <select id="sCal"><option value="bike">Console</option><option value="work">From watts</option></select></label>
@@ -349,7 +447,7 @@ table.splits .num.all { background: var(--accent); color: #fff; }
 
 <script>
 'use strict';
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 
 /* =====================================================================
    Helpers
@@ -413,6 +511,8 @@ const settings = Object.assign({
   splitMode: 'auto',
   autoHr: true,
   hrTimeoutMin: 15,
+  theme: 'matrix',
+  rain: true,
 }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
 function saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
 
@@ -860,13 +960,76 @@ function setBikeState(state, text) {
   $('#bikeBtn').textContent = state === 'off' ? 'Connect bike' : 'Disconnect';
   $('#bikeBtn').classList.toggle('primary', state === 'off');
   $('#connHint').classList.toggle('hidden', state === 'on');
+  updateConnPanel();
 }
+/* Connection panel: folds itself once bike and heart rate are both on,
+   opens again when the bike drops. Tapping the header toggles it. */
+let connAll = false;
+function setConnCollapsed(c) {
+  $('#connCard').classList.toggle('collapsed', c);
+  $('.conn-head').setAttribute('aria-expanded', String(!c));
+}
+function updateConnPanel() {
+  const chip = (st, name) => st === 'on' ? name : st === 'busy' ? 'connecting…' : 'offline';
+  const bikeName = Bike.demoTimer ? 'Demo bike' : (Bike.device && Bike.device.name) || 'Echo Bike';
+  $('#bikeChip').textContent = chip(Bike.state, bikeName);
+  $('#hrChip').textContent = chip(Strap.state, (Strap.device && Strap.device.name) || 'Heart rate');
+  $('#bikeDot2').className = $('#bikeDot').className;
+  $('#hrDot2').className = $('#hrDot').className;
+  const all = Bike.state === 'on' && (Strap.state === 'on' || !!Bike.demoTimer);
+  if (all && !connAll) setConnCollapsed(true);
+  if (Bike.state === 'off' && connAll) setConnCollapsed(false);
+  connAll = all;
+}
+
 function setStrapState(state) {
   Strap.state = state;
   $('#hrDot').className = 'dot ' + (state === 'on' ? 'on' : state === 'busy' ? 'busy' : '');
   $('#hrLabel').textContent = state === 'on' ? `${(Strap.device && Strap.device.name) || 'Heart rate'} connected` : state === 'busy' ? 'Connecting…' : 'Heart rate (Fitbit or strap)';
   $('#hrBtn').textContent = state === 'off' ? 'Connect' : 'Disconnect';
   $('#hrHint').classList.toggle('hidden', state === 'on');
+  updateConnPanel();
+}
+
+/* Matrix digital rain: a low-frame-rate canvas behind the page. */
+const Rain = (() => {
+  const cv = document.getElementById('rain');
+  const ctx = cv.getContext('2d');
+  const glyphs = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789ECHO:.=*+-<>';
+  const size = 16;
+  let drops = [], timer = null, W = 0, H = 0;
+  function resize() {
+    W = cv.width = window.innerWidth;
+    H = cv.height = window.innerHeight;
+    drops = Array.from({ length: Math.ceil(W / size) }, () => Math.floor(Math.random() * H / size));
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  }
+  function frame() {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.09)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.font = `${size}px ui-monospace, Menlo, monospace`;
+    for (let i = 0; i < drops.length; i++) {
+      const ch = glyphs[Math.floor(Math.random() * glyphs.length)];
+      const y = drops[i] * size;
+      ctx.fillStyle = Math.random() < 0.04 ? '#e2ffe8' : '#00ff41';
+      ctx.fillText(ch, i * size, y);
+      drops[i] = (y > H && Math.random() > 0.975) ? 0 : drops[i] + 1;
+    }
+  }
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function wanted() { return settings.theme === 'matrix' && settings.rain && !reduced && document.visibilityState === 'visible'; }
+  function sync() {
+    if (wanted() && !timer) { resize(); timer = setInterval(frame, 90); }
+    else if (!wanted() && timer) { clearInterval(timer); timer = null; ctx.clearRect(0, 0, W, H); }
+  }
+  window.addEventListener('resize', () => { if (timer) resize(); });
+  document.addEventListener('visibilitychange', sync);
+  return { sync };
+})();
+function applyTheme() {
+  document.documentElement.dataset.theme = settings.theme === 'classic' ? 'classic' : 'matrix';
+  Rain.sync();
+  liveChart.draw();
 }
 
 /* Keep the screen awake while riding. Bluefy exposes its own switch. */
@@ -1204,7 +1367,7 @@ class LineChart {
     const data = this.data, n = data.length;
     const padL = 36, padR = 10, padT = 8, padB = 20;
     const pw = W - padL - padR, ph = H - padT - padB;
-    ctx.font = '11px -apple-system, Segoe UI, sans-serif';
+    ctx.font = cssVar('--font-chart') || '11px -apple-system, Segoe UI, sans-serif';
     let vmax = maxOf(data);
     if (vmax == null) {
       ctx.fillStyle = textSec; ctx.textAlign = 'center'; ctx.fillText('No data yet', W / 2, H / 2);
@@ -1710,6 +1873,7 @@ document.addEventListener('click', e => {
     case 'bikeAll': connectBike(true); break;
     case 'hr': (Strap.state === 'off') ? connectStrap(false) : disconnectStrap(); break;
     case 'hrAll': connectStrap(true); break;
+    case 'toggleConn': setConnCollapsed(!$('#connCard').classList.contains('collapsed')); break;
     case 'split':
       settings.splitMode = btn.dataset.mode; saveSettings();
       if (currentRide) renderSplits(currentRide);
@@ -1758,6 +1922,10 @@ bindSetting('#sAwake', 'keepAwake', 'check');
 bindSetting('#sCal', 'calSource', 'value');
 bindSetting('#sShortcut', 'shortcutName', 'value');
 bindSetting('#sAutoHr', 'autoHr', 'check');
+bindSetting('#sTheme', 'theme', 'value');
+bindSetting('#sRain', 'rain', 'check');
+$('#sTheme').addEventListener('change', applyTheme);
+$('#sRain').addEventListener('change', applyTheme);
 {
   const el = $('#sHrTimeout');
   el.value = settings.hrTimeoutMin;
@@ -1820,6 +1988,7 @@ setInterval(() => {
 
 $('#ver').textContent = VERSION;
 if (!haveBluetooth()) $('#nobt').classList.remove('hidden');
+applyTheme();
 setBikeState('off');
 setStrapState('off');
 renderControls();
