@@ -26,6 +26,7 @@
   --series-hr: #eb6263;
   --cmp-you: #338ced;
   --z1: #9e2225; --z2: #c73838; --z3: #ed5350; --z4: #ff7f78; --z5: #ffaea6;
+  --heat1: #1757ac; --heat2: #257de0; --heat3: #6aabf1; --heat4: #b6d5f8;
   --cmp-ghost: #e76624;
   --good: #0aac23;
   --warning: #fbb315;
@@ -49,6 +50,7 @@
     --series-hr: #ec4647;
     --cmp-you: #257de0;
     --z1: #f08f87; --z2: #e96963; --z3: #db4241; --z4: #bc2c30; --z5: #9b1e22;
+    --heat1: #84b9f3; --heat2: #338ced; --heat3: #1b64be; --heat4: #0e3d7e;
     --cmp-ghost: #f47230;
     --good: #006c10;
   }
@@ -215,6 +217,7 @@ html[data-theme="matrix"] {
   --series-hr: #ff4646;
   --cmp-you: #00b83a;
   --cmp-ghost: #9887ef;
+  --heat1: #146720; --heat2: #229633; --heat3: #3dc74e; --heat4: #72f57c;
   --good: #00ff41;
   --warning: #e6ff00;
   --critical: #ff4646;
@@ -369,6 +372,30 @@ html[data-theme="matrix"] .iv-clock, html[data-theme="matrix"] .iv-phase.work { 
 .wform input { width: 70px; }
 #workoutSheet[data-t="iv"] .w-emom, #workoutSheet[data-t="emom"] .w-iv { display: none; }
 html.land #view-ride > #ivCard { grid-column: 2; margin: 0; }
+.goal .row { align-items: baseline; }
+.goal-bar { height: 8px; margin-top: 10px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.goal-bar i { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; }
+#streaks, html.land #streaks { margin-top: 8px; grid-template-columns: repeat(2, 1fr); }
+.cal { --cell: 12px; overflow: hidden; }
+.cal-months, .cal-grid { display: grid; grid-auto-columns: var(--cell); gap: 3px; }
+.cal-months { grid-auto-flow: column; height: 16px; margin-left: 20px; font-size: 10px; color: var(--text-secondary); }
+.cal-months span { white-space: nowrap; overflow: visible; }
+.cal-body { display: flex; gap: 4px; }
+.cal-days { display: grid; grid-template-rows: repeat(7, var(--cell)); gap: 3px; width: 16px; font-size: 9px; color: var(--text-secondary); line-height: var(--cell); }
+.cal-grid { grid-auto-flow: column; grid-template-rows: repeat(7, var(--cell)); }
+.cal-grid .c { width: var(--cell); height: var(--cell); padding: 0; border: 0; border-radius: 2px; background: var(--surface-2); box-shadow: none; min-height: 0; }
+.cal-grid .c.future { visibility: hidden; }
+.cal-grid .c.today { outline: 1px solid var(--text-secondary); outline-offset: 1px; }
+.cal-grid .c.sel { outline: 2px solid var(--text-primary); outline-offset: 1px; }
+.c.l1, .cal-legend .l1 { background: var(--heat1); }
+.c.l2, .cal-legend .l2 { background: var(--heat2); }
+.c.l3, .cal-legend .l3 { background: var(--heat3); }
+.c.l4, .cal-legend .l4 { background: var(--heat4); }
+.cal-legend { display: flex; align-items: center; gap: 3px; justify-content: flex-end; margin-top: 8px; font-size: 11px; color: var(--text-secondary); }
+.cal-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; background: var(--surface-2); }
+.cal-info { margin-top: 8px; min-height: 18px; }
+.cal-info a { color: var(--accent); margin-left: 8px; cursor: pointer; text-decoration: underline; }
+html[data-theme="matrix"] .cal-grid .c { text-transform: none; letter-spacing: 0; }
 .hidden { display: none !important; }
 </style>
 </head>
@@ -450,6 +477,11 @@ html.land #view-ride > #ivCard { grid-column: 2; margin: 0; }
 <!-- ================= HISTORY ================= -->
 <section class="view" id="view-history">
   <h2>History</h2>
+  <div class="card goal" id="goalCard"></div>
+  <div class="tiles" id="streaks"></div>
+  <h3>Calendar</h3>
+  <div class="card"><div id="cal" class="cal"></div><div id="calInfo" class="cal-info muted small-text">Tap a day to see its rides.</div></div>
+  <h3>Totals</h3>
   <div class="totals" id="totals"></div>
   <h3>Rides</h3>
   <div id="rideList"></div>
@@ -513,6 +545,8 @@ html.land #view-ride > #ivCard { grid-column: 2; margin: 0; }
 <section class="view" id="view-settings">
   <h2>Settings</h2>
   <div class="card">
+    <label class="setting"><span><span>Weekly goal</span><div class="desc">Shown on the History tab, with your streak of weeks on goal. Weeks start on Monday.</div></span>
+      <span style="white-space:nowrap"><input type="number" id="sGoalN" inputmode="numeric" min="1" max="10000" style="width:70px"> <select id="sGoalUnit"><option value="rides">rides</option><option value="minutes">minutes</option><option value="kcal">kcal</option></select></span></label>
     <label class="setting"><span><span>Look</span><div class="desc">Matrix (green on black) or the classic look.</div></span>
       <select id="sTheme"><option value="matrix">Matrix</option><option value="classic">Classic</option></select></label>
     <label class="setting"><span><span>Rotate screen</span><div class="desc">Turns the whole app 90° for a phone mounted sideways. The Rotate button at the bottom switches it on and off.</div></span>
@@ -611,7 +645,7 @@ html.land #view-ride > #ivCard { grid-column: 2; margin: 0; }
 
 <script>
 'use strict';
-const VERSION = '1.8.0';
+const VERSION = '1.9.0';
 
 /* =====================================================================
    Helpers
@@ -684,6 +718,8 @@ const settings = Object.assign({
   ghost: { mode: 'off', id: null, metric: 'dist' },
   workout: { type: 'off', name: 'Free ride', work: 20, rest: 10, rounds: 8, target: 15, warmup: 0 },
   beeps: true,
+  goalN: 3,
+  goalUnit: 'rides',
 }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
 function saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
 
@@ -2259,9 +2295,117 @@ function lapTable(laps) {
 /* =====================================================================
    History, detail, records
    ===================================================================== */
+/* =====================================================================
+   Weekly goal, streaks and calendar (real rides only, local days).
+   ===================================================================== */
+const dayKey = d => { d = new Date(d); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const mondayOf = d => { d = new Date(d); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)); };
+function dayMap(rides) {
+  const m = new Map();
+  for (const r of rides) {
+    const k = dayKey(r.start);
+    const v = m.get(k) || { n: 0, t: 0, k: 0, d: 0, rides: [] };
+    v.n++; v.t += r.elapsed || 0; v.k += r.kcal || 0; v.d += r.dist || 0; v.rides.push(r);
+    m.set(k, v);
+  }
+  return m;
+}
+function goalAmount(list) {
+  const u = settings.goalUnit;
+  if (u === 'minutes') return list.reduce((a, r) => a + (r.elapsed || 0), 0) / 60;
+  if (u === 'kcal') return list.reduce((a, r) => a + (r.kcal || 0), 0);
+  return list.length;
+}
+const goalN = () => Math.max(1, parseInt(settings.goalN, 10) || 3);
+function streakInfo(rides) {
+  const days = dayMap(rides);
+  const today = startOfDay(new Date());
+  // Days in a row: ends today, or yesterday if you haven't ridden yet today.
+  let d = days.has(dayKey(today)) ? today : addDays(today, -1), cur = 0;
+  while (days.has(dayKey(d))) { cur++; d = addDays(d, -1); }
+  let best = 0, run = 0, prev = null;
+  for (const k of [...days.keys()].sort((a, b) => a - b)) {
+    const dt = new Date(Math.floor(k / 10000), Math.floor(k / 100) % 100 - 1, k % 100);
+    run = prev && dayKey(addDays(prev, 1)) === k ? run + 1 : 1;
+    best = Math.max(best, run); prev = dt;
+  }
+  // Weeks on goal: this week counts once it's met.
+  const weeks = new Map();
+  for (const r of rides) { const k = mondayOf(r.start).getTime(); (weeks.get(k) || weeks.set(k, []).get(k)).push(r); }
+  const met = k => goalAmount(weeks.get(k) || []) >= goalN();
+  const thisMon = mondayOf(today);
+  let w = thisMon, wCur = 0;
+  if (!met(w.getTime())) w = addDays(w, -7);
+  while (met(w.getTime())) { wCur++; w = addDays(w, -7); }
+  let wBest = 0, wRun = 0;
+  if (weeks.size) {
+    const first = new Date(Math.min(...weeks.keys()));
+    for (let x = first; x <= thisMon; x = addDays(x, 7)) { wRun = met(x.getTime()) ? wRun + 1 : 0; wBest = Math.max(wBest, wRun); }
+  }
+  return { cur, best, todayDone: days.has(dayKey(today)), wCur, wBest, thisWeek: weeks.get(thisMon.getTime()) || [] };
+}
+function renderGoal(rides) {
+  const st = streakInfo(rides);
+  const n = goalN(), u = settings.goalUnit || 'rides';
+  const have = goalAmount(st.thisWeek);
+  const unit = u === 'rides' ? (n === 1 ? 'ride' : 'rides') : u === 'minutes' ? 'min' : 'kcal';
+  const done = have >= n;
+  $('#goalCard').innerHTML = `<div class="row spread"><b>This week</b><span>${done ? '✓ ' : ''}<b>${Math.floor(have)}</b> of ${n} ${unit}${done ? ', goal met' : ''}</span></div>
+    <div class="goal-bar" role="img" aria-label="${Math.round(Math.min(1, have / n) * 100)}% of weekly goal"><i style="width:${Math.min(100, have / n * 100)}%"></i></div>`;
+  const tile = (label, v, sub) => `<div class="tile"><div class="label">${label}</div><div class="value">${v}</div><div class="sub">${sub}</div></div>`;
+  $('#streaks').innerHTML = tile('Weeks on goal', st.wCur, `in a row · best ${st.wBest}`)
+    + tile('Day streak', st.cur, st.cur && !st.todayDone ? 'ride today to keep it' : `days in a row · best ${st.best}`);
+}
+function heatLevel(mins) { return mins <= 0 ? 0 : mins < 10 ? 1 : mins < 20 ? 2 : mins < 40 ? 3 : 4; }
+let calDays = new Map();
+function renderCalendar(rides) {
+  const box = $('#cal');
+  calDays = dayMap(rides);
+  const width = box.clientWidth || 340;
+  const cell = 12, gap = 3;
+  const weeks = Math.max(10, Math.min(53, Math.floor((width - 20 + gap) / (cell + gap))));
+  const today = startOfDay(new Date());
+  const first = addDays(mondayOf(today), -7 * (weeks - 1));
+  const cells = [], months = [];
+  let lastMonth = -1;
+  for (let w = 0; w < weeks; w++) {
+    const wk = addDays(first, 7 * w);
+    // Label the column where a month's first Monday-week begins.
+    const m = addDays(wk, 6).getMonth();
+    if (m !== lastMonth && addDays(wk, 6).getDate() <= 7 && w < weeks - 1) months.push(`<span style="grid-column:${w + 1} / span 3">${addDays(wk, 6).toLocaleDateString(undefined, { month: 'short' })}</span>`);
+    lastMonth = m;
+    for (let d = 0; d < 7; d++) {
+      const date = addDays(wk, d);
+      const k = dayKey(date);
+      const v = calDays.get(k);
+      const mins = v ? v.t / 60 : 0;
+      const future = date > today;
+      const label = date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) + (v ? `: ${v.n} ride${v.n === 1 ? '' : 's'}, ${Math.round(mins)} min` : ': no ride');
+      cells.push(`<button class="c l${heatLevel(mins)}${future ? ' future' : ''}${k === dayKey(today) ? ' today' : ''}" data-act="calDay" data-day="${k}" title="${esc(label)}" aria-label="${esc(label)}"${future ? ' tabindex="-1"' : ''}></button>`);
+    }
+  }
+  box.innerHTML = `<div class="cal-months">${months.join('')}</div>
+    <div class="cal-body"><div class="cal-days"><span>M</span><span></span><span>W</span><span></span><span>F</span><span></span><span></span></div><div class="cal-grid">${cells.join('')}</div></div>
+    <div class="cal-legend">min a day: 0 <i></i> <i class="l1"></i> <i class="l2"></i> <i class="l3"></i> <i class="l4"></i> 40+</div>`;
+}
+function showCalDay(k) {
+  $$('#cal .c.sel').forEach(c => c.classList.remove('sel'));
+  const el = $(`#cal .c[data-day="${k}"]`); if (el) el.classList.add('sel');
+  const v = calDays.get(Number(k));
+  const date = new Date(Math.floor(k / 10000), Math.floor(k / 100) % 100 - 1, k % 100);
+  const name = date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  $('#calInfo').innerHTML = v
+    ? `<b>${esc(name)}</b>: ${v.n} ride${v.n === 1 ? '' : 's'} · ${fmtDur(v.t)} · ${fmtKm(v.d)} km · ${Math.round(v.k)} kcal${v.rides.map(r => `<a data-ride="${esc(r.id)}">${esc(new Date(r.start).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }))}</a>`).join('')}`
+    : `<b>${esc(name)}</b>: no ride`;
+}
+
 async function renderHistory() {
   const rides = await Store.list();
   const real = rides.filter(r => !r.demo);
+  renderGoal(real);
+  renderCalendar(real);
   const now = new Date();
   const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7)).getTime();
   const month1 = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
@@ -2707,6 +2851,7 @@ document.addEventListener('click', e => {
     case 'finish': Rec.finish(); break;
     case 'discard': ask('Discard this ride?', 'Discard').then(ok => { if (ok) Rec.discard(); }); break;
     case 'back': location.hash = '#history'; break;
+    case 'calDay': showCalDay(btn.dataset.day); break;
     case 'health': sendToHealth(); break;
     case 'csv': if (currentRide) deliverFile(`echo-ride-${fileStamp(currentRide.start)}.csv`, rideCsv(currentRide), 'text/csv'); break;
     case 'tcx': if (currentRide) deliverFile(`echo-ride-${fileStamp(currentRide.start)}.tcx`, rideTcx(currentRide), 'application/vnd.garmin.tcx+xml'); break;
@@ -2741,6 +2886,12 @@ bindSetting('#sAutoStart', 'autoStart', 'check');
 bindSetting('#sFollow', 'followConsole', 'check');
 bindSetting('#sAwake', 'keepAwake', 'check');
 bindSetting('#sBeeps', 'beeps', 'check');
+bindSetting('#sGoalUnit', 'goalUnit', 'value');
+{
+  const el = $('#sGoalN');
+  el.value = goalN();
+  el.addEventListener('change', () => { const v = parseInt(el.value, 10); settings.goalN = v >= 1 && v <= 10000 ? v : goalN(); el.value = settings.goalN; saveSettings(); });
+}
 bindSetting('#sCal', 'calSource', 'value');
 bindSetting('#sShortcut', 'shortcutName', 'value');
 bindSetting('#sAutoHr', 'autoHr', 'check');

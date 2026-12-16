@@ -14,5 +14,6 @@ The Echo Bike V3 console speaks the standard Bluetooth Fitness Machine Service (
 - **Heart-rate zones:** set your max heart rate (or your age) in Settings. The heart-rate tile shows your zone live, and each ride summary shows time in zones 1 to 5.
 - **Workouts:** tap "Workout" under the ride status for Tabata, 30/30, 1 on 1 off, EMOM (every minute on the minute) calories, or your own intervals. A 10 s count-in, beeps on every change, and a "Work" tab in the ride summary with one row per round.
 - **Benchmarks:** in the Workout list: 10, 50 and 100 cal for time, 1 km and 5 km for time, max calories in 1 min, max distance in 10 min. Personal bests show live and on the Records tab. Demo rides are not counted.
+- **Goal, streaks and calendar:** set a weekly goal (rides, minutes or kcal) in Settings. History shows this week against the goal, weeks on goal in a row, your day streak, and a calendar of minutes ridden each day. Demo rides are not counted.
 
 Single file (`index.html`), no build step, no external libraries.
