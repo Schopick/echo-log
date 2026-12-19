@@ -579,6 +579,156 @@ html[data-theme="deco"] .odo-big .unit { text-shadow: none; }
 html[data-theme="deco"].land .hero .value { font-size: 104px; }
 html[data-theme="deco"].land .tile .value { font-size: 32px; }
 
+/* ================= BEDSIDE MONITOR LOOK ================= */
+.mon-wave { display: none; }
+html[data-theme="monitor"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface-1: #070808;
+  --surface-2: #14171a;
+  --line: #262626;
+  --text-primary: #ececec;
+  --text-secondary: #8c8c8c;
+  --accent: #33e0ff;
+  --series-power: #bf9500;
+  --series-cadence: #0093c5;
+  --series-speed: #d83486;
+  --series-hr: #008125;
+  --cmp-you: #bf9500;
+  --cmp-ghost: #0093c5;
+  --heat1: #0c4a1c; --heat2: #13702b; --heat3: #1f9a3c; --heat4: #45c75f;
+  --z1: #0f5a22; --z2: #17802f; --z3: #22a83f; --z4: #3fd45a; --z5: #8cff9c;
+  --good: #2ecc71;
+  --warning: #ffd400;
+  --critical: #ff3b3b;
+  --radius: 4px;
+  --mon-green: #33ff66; --mon-yellow: #ffe14d; --mon-cyan: #33e0ff; --mon-pink: #ff63b4;
+  --mon-orange: #ffa23a; --mon-white: #f2f2f2; --mon-red: #ff3b3b;
+  --font-mon: "DIN Alternate", "DIN Condensed", Bahnschrift, "Roboto Condensed", "Arial Narrow", Arial, sans-serif;
+  --font-chart: 11px "DIN Alternate", Bahnschrift, Arial, sans-serif;
+  font-family: "Helvetica Neue", Helvetica, Arial, "Segoe UI", sans-serif;
+  background: #000;
+}
+html[data-theme="monitor"] body { background: #000; }
+/* The trace panel: ECG from the heart rate on top, a pulse wave from the cadence below. */
+html[data-theme="monitor"] .mon-wave {
+  display: block; position: relative; height: 112px; margin: 0 0 6px; background: #000;
+  border: 1px solid #262626; border-radius: 4px; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.mon-wave canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mon-wave span { position: absolute; font: 700 12px var(--font-mon); letter-spacing: .06em; pointer-events: none; white-space: nowrap; background: rgba(0, 0, 0, .75); padding: 0 3px; }
+.mon-wave .mw-hr { left: 8px; top: 5px; color: var(--mon-green); }
+.mon-wave .mw-rpm { left: 8px; top: 53%; color: var(--mon-cyan); }
+.mon-wave .mw-msg { left: 50%; top: 22%; transform: translateX(-50%); color: var(--mon-yellow); background: #000; padding: 1px 6px; }
+.mon-wave .mw-msg:empty { display: none; }
+.mon-wave .mw-beep { right: 8px; top: 5px; color: #8c8c8c; }
+html[data-theme="monitor"] .card,
+html[data-theme="monitor"] .tile,
+html[data-theme="monitor"] .ride-item,
+html[data-theme="monitor"] .stat-strip .xs { border: 1px solid #262626; }
+html[data-theme="monitor"] .card .tiles .tile { background: #0e1012; }
+html[data-theme="monitor"] h2 {
+  font-family: var(--font-mon); text-transform: uppercase; letter-spacing: .08em; font-size: 18px;
+  background: linear-gradient(90deg, #1b2025 0%, rgba(0, 0, 0, 0) 100%); border-left: 4px solid var(--accent); padding: 6px 10px;
+}
+html[data-theme="monitor"] h3 { font-family: var(--font-mon); color: #b5b5b5; letter-spacing: .12em; }
+html[data-theme="monitor"] h3::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; background: var(--accent); vertical-align: 1px; }
+html[data-theme="monitor"] .tile .label,
+html[data-theme="monitor"] .hero .label,
+html[data-theme="monitor"] .stat-strip .xl,
+html[data-theme="monitor"] nav.tabs a,
+html[data-theme="monitor"] th,
+html[data-theme="monitor"] .chart-title b { font-family: var(--font-mon); letter-spacing: .06em; }
+/* Numbers in each vital sign's own colour, as on a patient monitor. */
+html[data-theme="monitor"] .hero .value,
+html[data-theme="monitor"] .tile .value,
+html[data-theme="monitor"] .stat-strip .xv,
+html[data-theme="monitor"] .ride-item .big,
+html[data-theme="monitor"] .odo-big,
+html[data-theme="monitor"] table.splits tr.total td { font-family: var(--font-mon); font-weight: 700; }
+html[data-theme="monitor"] .hero { --mc: var(--mon-yellow); }
+html[data-theme="monitor"] .hero .label { color: var(--mc); font-weight: 700; }
+html[data-theme="monitor"] .hero .value { color: var(--mc); font-size: 92px; }
+html[data-theme="monitor"] #view-ride .tiles .tile:nth-child(1) { --mc: var(--mon-white); }
+html[data-theme="monitor"] #view-ride .tiles .tile:nth-child(2) { --mc: var(--mon-orange); }
+html[data-theme="monitor"] #view-ride .tiles .tile:nth-child(3) { --mc: var(--mon-white); }
+html[data-theme="monitor"] #view-ride .tiles .tile:nth-child(4) { --mc: var(--mon-cyan); }
+html[data-theme="monitor"] #view-ride .tiles .tile:nth-child(5) { --mc: var(--mon-pink); }
+html[data-theme="monitor"] #view-ride .tiles .tile:nth-child(6) { --mc: var(--mon-green); }
+html[data-theme="monitor"] .stat-strip .xs:nth-child(1) { --mc: var(--mon-yellow); }
+html[data-theme="monitor"] .stat-strip .xs:nth-child(2) { --mc: var(--mon-cyan); }
+html[data-theme="monitor"] .stat-strip .xs:nth-child(3) { --mc: var(--mon-green); }
+html[data-theme="monitor"] .stat-strip .xs:nth-child(4) { --mc: var(--mon-white); }
+html[data-theme="monitor"] .tile .label,
+html[data-theme="monitor"] .stat-strip .xl { color: var(--mc, var(--text-secondary)); font-weight: 700; }
+html[data-theme="monitor"] .tile .value,
+html[data-theme="monitor"] .stat-strip .xv { color: var(--mc, var(--text-primary)); }
+html[data-theme="monitor"] #view-ride .tiles .tile .value { text-align: right; }
+html[data-theme="monitor"] .tile .value { font-size: 36px; }
+html[data-theme="monitor"] .totals .tile .value { font-size: 22px; }
+html[data-theme="monitor"] .stat-grid .tile .value { font-size: 26px; }
+html[data-theme="monitor"] .stat-strip .xv { font-size: 36px; }
+html[data-theme="monitor"] .stat-strip .xv.sm { font-size: 26px; line-height: 1.45; }
+/* A heart that lights up on each beat; a red flashing alarm in zone 5. */
+html[data-theme="monitor"] .hr-tile .label::before,
+html[data-theme="monitor"] .hr-xs .xl::before { content: "\2665  "; opacity: .2; transition: opacity .12s; }
+html[data-theme="monitor"] .hr-tile.beat .label::before,
+html[data-theme="monitor"] .hr-xs.beat .xl::before { opacity: 1; transition: none; }
+html[data-theme="monitor"] .hr-tile.alarm,
+html[data-theme="monitor"] .hr-xs.alarm { animation: mon-alarm 1s steps(1) infinite; }
+html[data-theme="monitor"] .hr-tile.alarm *,
+html[data-theme="monitor"] .hr-xs.alarm * { color: #fff !important; }
+html[data-theme="monitor"] .hr-tile.alarm .label::after,
+html[data-theme="monitor"] .hr-xs.alarm .xl::after { content: " HIGH"; }
+@keyframes mon-alarm { 0% { background: #c4161c; } 50% { background: #3a0507; } }
+@media (prefers-reduced-motion: reduce) { html[data-theme="monitor"] .hr-tile.alarm, html[data-theme="monitor"] .hr-xs.alarm { animation: none; background: #c4161c; } }
+/* Buttons: the grey keys under a monitor's screen. */
+html[data-theme="monitor"] button {
+  font-family: var(--font-mon); letter-spacing: .03em; color: #f2f2f2;
+  background: linear-gradient(180deg, #3a3f46 0%, #24282d 100%); border: 1px solid #5b616a; border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 2px 3px rgba(0, 0, 0, .6);
+}
+html[data-theme="monitor"] .controls button { color: #fff; border-color: #6b727c; }
+html[data-theme="monitor"] button.primary,
+html[data-theme="monitor"] .controls button.primary,
+html[data-theme="monitor"] .seg button.on,
+html[data-theme="monitor"] .pager button.on { background: linear-gradient(180deg, #2f86e8 0%, #1b5fb3 100%); border-color: #4c9bf2; color: #fff; }
+html[data-theme="monitor"] button.good,
+html[data-theme="monitor"] .controls button.good { background: linear-gradient(180deg, #27b35a 0%, #17803d 100%); border-color: #3fd172; color: #fff; }
+html[data-theme="monitor"] button.danger { background: linear-gradient(180deg, #3a1f21 0%, #261416 100%); color: #ff7b7b; border-color: #a33a3a; }
+html[data-theme="monitor"] button.link,
+html[data-theme="monitor"] .conn-head { background: none; border: 0; box-shadow: none; font-family: inherit; letter-spacing: 0; }
+html[data-theme="monitor"] button.link { color: var(--accent); }
+html[data-theme="monitor"] .conn-head { color: var(--text-primary); border-radius: 0; }
+html[data-theme="monitor"] .seg { background: #0d0f11; border: 1px solid #2b2f34; border-radius: 6px; }
+html[data-theme="monitor"] .seg button:not(.on),
+html[data-theme="monitor"] .pager button:not(.on) { background: none; box-shadow: none; color: var(--text-secondary); }
+html[data-theme="monitor"] .seg button:not(.on) { border-color: transparent; }
+html[data-theme="monitor"] .pager button { border-radius: 6px; }
+html[data-theme="monitor"] .pager button:not(.on) { border: 1px solid #3a3f46; }
+html[data-theme="monitor"] .ghost-row button { font-family: inherit; letter-spacing: 0; }
+html[data-theme="monitor"] .ghost-list .opt { font-family: inherit; letter-spacing: 0; }
+html[data-theme="monitor"] .ghost-list .opt.on { outline: 2px solid var(--accent); }
+html[data-theme="monitor"] .cal-grid .c { background: var(--surface-2); box-shadow: none; border: 0; border-radius: 2px; }
+html[data-theme="monitor"] .state.rec { color: var(--mon-green); }
+html[data-theme="monitor"] nav.tabs { background: #0d0f11; border-top: 1px solid #2b2f34; }
+html[data-theme="monitor"] nav.tabs a { font-size: 13px; }
+html[data-theme="monitor"] nav.tabs a.active { color: var(--accent); }
+html[data-theme="monitor"] .toast { background: #1b2025; color: #fff; border: 1px solid var(--accent); }
+html[data-theme="monitor"] .pb-banner { background: var(--mon-yellow); color: #000; font-family: var(--font-mon); }
+html[data-theme="monitor"] .badge { background: transparent; border: 1px solid #3a3f46; color: var(--text-secondary); }
+html[data-theme="monitor"] input[type=text], html[data-theme="monitor"] input[type=number],
+html[data-theme="monitor"] select, html[data-theme="monitor"] textarea { background: #0d0f11; color: #f2f2f2; border: 1px solid #3a3f46; border-radius: 4px; }
+html[data-theme="monitor"] table.splits .num { background: transparent; border: 1px solid #3a3f46; border-radius: 3px; color: var(--text-secondary); }
+html[data-theme="monitor"] table.splits .num.all { background: var(--accent); color: #000; border-color: var(--accent); }
+html[data-theme="monitor"] .stat-strip { background: #000; }
+html[data-theme="monitor"] .odo-big { color: var(--mon-green); }
+html[data-theme="monitor"] .odo-bar i, html[data-theme="monitor"] .iv-bar i { background: var(--mon-green); }
+html[data-theme="monitor"] pre.debug { background: #050505; color: var(--mon-green); border: 1px solid #262626; }
+html.land #view-ride > .mon-wave { grid-column: 1; margin: 0; height: 96px; }
+html[data-theme="monitor"].land .hero .value { font-size: 76px; }
+html[data-theme="monitor"].land .tile .value { font-size: 28px; }
+
 /* ================= ROTATED (90°) ================= */
 html.rot, html.rot body { overflow: hidden; height: 100%; }
 html.rot body { padding: 0; }
@@ -744,6 +894,7 @@ html.rot .stat-strip { top: 0; }
 }
 html.rot .pb-banner { top: 12px; max-width: calc(var(--H) - 40px); }
 .pb-banner.show { transform: translate(-50%, 0); }
+.pb-banner:not(.show) { visibility: hidden; }
 html[data-theme="matrix"] .pb-banner { color: #000; box-shadow: var(--glow); }
 html[data-theme="matrix"] .stat-strip .xv { color: var(--accent); text-shadow: var(--glow); }
 @keyframes slideL { from { transform: translateX(36px); opacity: .25; } to { transform: none; opacity: 1; } }
@@ -837,6 +988,7 @@ html.injected .rep-bar { display: none; }
     </div>
   </div>
 
+  <div class="mon-wave" id="monWave" aria-hidden="true"><canvas></canvas><span class="mw-hr">HR</span><span class="mw-rpm">RPM</span><span class="mw-msg" id="monMsg"></span><span class="mw-beep" id="monBeepIc"></span></div>
   <div class="hero">
     <div class="label">Watts</div>
     <div class="value" id="mPower">--</div>
@@ -890,7 +1042,7 @@ html.injected .rep-bar { display: none; }
   <div class="stat-strip">
     <div class="xs"><div class="xl">Watts</div><div class="xv" id="xPower">--</div></div>
     <div class="xs"><div class="xl">RPM</div><div class="xv" id="xCad">--</div></div>
-    <div class="xs"><div class="xl">Heart</div><div class="xv" id="xHr">--</div><div class="xz" id="xZone"></div></div>
+    <div class="xs hr-xs"><div class="xl">Heart</div><div class="xv" id="xHr">--</div><div class="xz" id="xZone"></div></div>
     <div class="xs"><div class="xl">Time</div><div class="xv sm" id="xTime">00:00</div><div class="xz" id="xKcal"></div></div>
   </div>
   <div class="stat-grid">
@@ -1030,17 +1182,18 @@ html.injected .rep-bar { display: none; }
   <div class="card">
     <label class="setting"><span><span>Weekly goal</span><div class="desc">Shown on the History tab, with your streak of weeks on goal. Weeks start on Monday.</div></span>
       <span style="white-space:nowrap"><input type="number" id="sGoalN" inputmode="numeric" min="1" max="10000" style="width:70px"> <select id="sGoalUnit"><option value="rides">rides</option><option value="minutes">minutes</option><option value="kcal">kcal</option></select></span></label>
-    <label class="setting"><span><span>Look</span><div class="desc">Matrix (green on black), Steampunk (brass, copper and gears), Art Deco (a 1950s city under the sea: gold, teal and neon) or the classic look.</div></span>
-      <select id="sTheme"><option value="matrix">Matrix</option><option value="steampunk">Steampunk</option><option value="deco">Art Deco</option><option value="classic">Classic</option></select></label>
+    <label class="setting"><span><span>Look</span><div class="desc">Matrix (green on black), Steampunk (brass, copper and gears), Art Deco (a 1950s city under the sea: gold, teal and neon), Bedside monitor (black screen, a live ECG trace and a beep on each heartbeat) or the classic look.</div></span>
+      <select id="sTheme"><option value="matrix">Matrix</option><option value="steampunk">Steampunk</option><option value="deco">Art Deco</option><option value="monitor">Bedside monitor</option><option value="classic">Classic</option></select></label>
     <label class="setting"><span><span>Rotate screen</span><div class="desc">Turns the whole app 90° for a phone mounted sideways. The Rotate button at the bottom switches it on and off.</div></span>
       <select id="sRotate"><option value="off">Off</option><option value="cw">90° clockwise</option><option value="ccw">90° anticlockwise</option></select></label>
     <label class="setting"><span><span>Colour the splits</span><div class="desc">Like Excel's colour scales: green where a split beat the ride average, red where it fell short, stronger the further off. Heart rate takes its zone colour.</div></span><input type="checkbox" id="sSplitColors"></label>
-    <label class="setting"><span><span>Background animation</span><div class="desc">Falling code behind the Matrix look, turning gears behind Steampunk, rising bubbles behind Art Deco. Turn off to save battery.</div></span><input type="checkbox" id="sRain"></label>
+    <label class="setting"><span><span>Background animation</span><div class="desc">Falling code behind the Matrix look, turning gears behind Steampunk, rising bubbles behind Art Deco. Turn off to save battery. The bedside monitor trace stays on.</div></span><input type="checkbox" id="sRain"></label>
   </div>
   <div class="card" style="margin-top:10px">
     <label class="setting"><span><span>Start when I pedal</span><div class="desc">Recording starts on the first pedal stroke after you connect.</div></span><input type="checkbox" id="sAutoStart"></label>
     <label class="setting"><span><span>Follow the console's START and STOP</span><div class="desc">If the console reports them, START begins or resumes and STOP pauses.</div></span><input type="checkbox" id="sFollow"></label>
     <label class="setting"><span><span>Workout beeps</span><div class="desc">Sounds for interval changes. On iPhone they may follow the mute switch.</div></span><input type="checkbox" id="sBeeps"></label>
+    <label class="setting"><span><span>Heartbeat beep</span><div class="desc">Bedside monitor look: a short beep on each heartbeat while heart rate is connected, higher in higher zones. Tap the trace on the Ride screen to mute or unmute. On iPhone it may follow the mute switch.</div></span><input type="checkbox" id="sMonBeep"></label>
     <label class="setting"><span><span>Keep the screen on</span><div class="desc">While connected.</div></span><input type="checkbox" id="sAwake"></label>
     <label class="setting"><span><span>Connect heart rate with the bike</span><div class="desc">After the bike connects, the app connects your Fitbit (or strap) too.</div></span><input type="checkbox" id="sAutoHr"></label>
     <label class="setting"><span><span>Bike gone: let go after</span><div class="desc">Minutes without the bike before the app disconnects heart rate and saves the ride.</div></span><span style="white-space:nowrap"><input type="number" id="sHrTimeout" inputmode="numeric" min="1" max="120" style="width:64px"> min</span></label>
@@ -1132,7 +1285,7 @@ html.injected .rep-bar { display: none; }
 
 <script>
 'use strict';
-const VERSION = '1.15.0';
+const VERSION = '1.16.0';
 
 /* =====================================================================
    Helpers
@@ -1205,6 +1358,7 @@ const settings = Object.assign({
   ghost: { mode: 'off', id: null, metric: 'dist' },
   workout: { type: 'off', name: 'Free ride', work: 20, rest: 10, rounds: 8, target: 15, warmup: 0 },
   beeps: true,
+  monBeep: true,
   goalN: 3,
   goalUnit: 'rides',
   splitColors: true,
@@ -1861,6 +2015,127 @@ const Rain = (() => {
   document.addEventListener('visibilitychange', () => sync());
   return { sync };
 })();
+/* Bedside monitor look: an ECG trace paced by the live heart rate and a pulse wave paced
+   by the cadence (one pulse per crank turn), swept left to right as on a patient monitor,
+   with a beep on each heartbeat. The shapes are drawn, not measured: only the timing is real. */
+const Monitor = (() => {
+  const box = document.getElementById('monWave');
+  const cv = box.querySelector('canvas');
+  const ctx = cv.getContext('2d');
+  const msg = document.getElementById('monMsg'), ic = document.getElementById('monBeepIc');
+  const SPEED = 80, STEP = 0.002, ERASE = 14;
+  let timer = null, W = 0, H = 0, x = 0, last = 0, prev = null, alarmOn = false, beatOff = null;
+  const hb = { t: 0, T: 1, done: false }, cad = { p: 0 };
+  const g = (t, m, s) => Math.exp(-((t - m) ** 2) / (2 * s * s));
+  const rPeak = T => 0.235 * Math.sqrt(T);
+  function ecg(t, T) {
+    const k = Math.sqrt(T);
+    return 0.13 * g(t, 0.1 * k, 0.022 * k) - 0.12 * g(t, 0.215 * k, 0.007) + g(t, rPeak(T), 0.008)
+      - 0.26 * g(t, 0.253 * k, 0.008) + 0.3 * g(t, 0.47 * k, 0.045 * k);
+  }
+  function pleth(p) {
+    return 0.85 * (p < 0.18 ? g(p, 0.18, 0.06) : g(p, 0.18, 0.16)) + 0.3 * g(p, 0.52, 0.07);
+  }
+  function size() {
+    const dpr = window.devicePixelRatio || 1;
+    W = box.clientWidth; H = box.clientHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H); x = 0; prev = null;
+  }
+  function hrBoxes() { return [document.querySelector('#view-ride .hr-tile'), document.querySelector('.hr-xs')].filter(Boolean); }
+  function beep(z) {
+    if (!settings.monBeep || !Beep.ctx || Beep.ctx.state !== 'running') return;
+    const c = Beep.ctx, t = c.currentTime + 0.005;
+    const o = c.createOscillator(), gn = c.createGain();
+    o.type = 'sine'; o.frequency.value = 700 + 60 * (z || 0);
+    gn.gain.setValueAtTime(0.0001, t);
+    gn.gain.exponentialRampToValueAtTime(0.22, t + 0.006);
+    gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    o.connect(gn); gn.connect(c.destination);
+    o.start(t); o.stop(t + 0.1);
+  }
+  function beat(z, live) {
+    if (live) beep(z);
+    const els = hrBoxes();
+    els.forEach(e => e.classList.add('beat'));
+    clearTimeout(beatOff);
+    beatOff = setTimeout(() => els.forEach(e => e.classList.remove('beat')), 150);
+  }
+  function setAlarm(on) {
+    if (on === alarmOn) return;
+    alarmOn = on;
+    hrBoxes().forEach(e => e.classList.toggle('alarm', on));
+  }
+  function clearSpan(a, b) {
+    if (b <= W) ctx.clearRect(a, 0, b - a, H);
+    else { ctx.clearRect(a, 0, W - a, H); ctx.clearRect(0, 0, b - W, H); }
+  }
+  function tick() {
+    const now = performance.now();
+    const dt = Math.min(0.25, Math.max(0, (now - last) / 1000)); last = now;
+    const h = curHr(), c = curCadence();
+    const z = h ? (hrZone(h) || {}).z || 0 : 0;
+    setAlarm(z >= 5);
+    const live = !!document.querySelector('#view-ride.active, #view-stats.active');
+    const draw = box.offsetWidth > 0;
+    if (draw && (box.clientWidth !== W || box.clientHeight !== H)) size();
+    const m = h ? '' : 'NO HEART SIGNAL';
+    if (msg.textContent !== m) msg.textContent = m;
+    const b = settings.monBeep ? 'BEEP' : 'MUTED';
+    if (ic.textContent !== b) ic.textContent = b;
+    const yE = H * 0.42, aE = H * 0.28, yP = H * 0.93, aP = H * 0.30;
+    const segs = [[]], x0 = x;
+    if (prev) segs[0].push(prev);
+    const n = Math.round(dt / STEP);
+    for (let i = 0; i < n; i++) {
+      let e = 0;
+      if (h) {
+        hb.t += STEP;
+        if (hb.t >= hb.T) { hb.t -= hb.T; hb.T = 60 / h * (0.97 + Math.random() * 0.06); hb.done = false; }
+        if (!hb.done && hb.t >= rPeak(hb.T)) { hb.done = true; beat(z, live); }
+        e = ecg(hb.t, hb.T);
+      } else { hb.t = 0; hb.done = false; }
+      let p = 0;
+      if (c > 0) { cad.p = (cad.p + STEP * c / 60) % 1; p = pleth(cad.p); }
+      if (!draw) continue;
+      x += SPEED * STEP;
+      if (x >= W) { x -= W; segs.push([]); }
+      segs[segs.length - 1].push([x, yE - aE * e, yP - aP * p]);
+    }
+    if (!draw || !n) return;
+    clearSpan(x0 + 1, x0 + 1 + (x - x0 + W) % W + ERASE);
+    ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    for (const [k, col] of [[1, '#33ff66'], [2, '#33e0ff']]) {
+      ctx.strokeStyle = col;
+      for (const s of segs) {
+        if (s.length < 2) continue;
+        ctx.beginPath(); ctx.moveTo(s[0][0], s[0][k]);
+        for (let j = 1; j < s.length; j++) ctx.lineTo(s[j][0], s[j][k]);
+        ctx.stroke();
+      }
+    }
+    const tail = segs[segs.length - 1];
+    prev = tail.length ? tail[tail.length - 1] : null;
+  }
+  function want() {
+    return settings.theme === 'monitor' && document.visibilityState === 'visible' && !document.documentElement.classList.contains('report');
+  }
+  function sync() {
+    const w = want();
+    if (w && !timer) { last = performance.now(); size(); timer = setInterval(tick, 40); }
+    if (!w && timer) { clearInterval(timer); timer = null; setAlarm(false); }
+  }
+  box.addEventListener('click', () => {
+    settings.monBeep = !settings.monBeep;
+    saveSettings();
+    $('#sMonBeep').checked = settings.monBeep;
+    toast(settings.monBeep ? 'Heartbeat beep on' : 'Heartbeat beep off');
+  });
+  window.addEventListener('resize', () => { if (timer) size(); });
+  document.addEventListener('visibilitychange', sync);
+  return { sync };
+})();
 /* Rotation: the whole app is drawn turned by 90°, so it fills a phone
    held sideways even when the phone's own rotation is locked. */
 function applyLayout() {
@@ -1888,8 +2163,9 @@ function toggleRotate() {
 }
 
 function applyTheme() {
-  document.documentElement.dataset.theme = ['classic', 'steampunk', 'deco'].includes(settings.theme) ? settings.theme : 'matrix';
+  document.documentElement.dataset.theme = ['classic', 'steampunk', 'deco', 'monitor'].includes(settings.theme) ? settings.theme : 'matrix';
   Rain.sync();
+  Monitor.sync();
   liveChart.draw();
 }
 
@@ -3642,7 +3918,7 @@ const REPORT_DATA = window.ECHO_REPORT || null;
 function reportOn(on) {
   const html = document.documentElement;
   html.classList.toggle('report', on);
-  if (on) { html.classList.remove('rot', 'cw', 'ccw', 'land'); html.dataset.theme = 'classic'; Rain.sync(); }
+  if (on) { html.classList.remove('rot', 'cw', 'ccw', 'land'); html.dataset.theme = 'classic'; Rain.sync(); Monitor.sync(); }
   else { applyTheme(); applyLayout(); }
 }
 async function renderReport(id) {
@@ -4143,6 +4419,7 @@ bindSetting('#sSplitColors', 'splitColors', 'check');
 bindSetting('#sFollow', 'followConsole', 'check');
 bindSetting('#sAwake', 'keepAwake', 'check');
 bindSetting('#sBeeps', 'beeps', 'check');
+bindSetting('#sMonBeep', 'monBeep', 'check');
 bindSetting('#sGoalUnit', 'goalUnit', 'value');
 {
   const el = $('#sGoalN');
