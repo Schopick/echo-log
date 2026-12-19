@@ -1285,7 +1285,7 @@ html.injected .rep-bar { display: none; }
 
 <script>
 'use strict';
-const VERSION = '1.16.1';
+const VERSION = '1.17.0';
 
 /* =====================================================================
    Helpers
@@ -2862,6 +2862,7 @@ const ghostBuffer = [];
    The run lives on the ride (ride.workout), so drafts keep it.
    ===================================================================== */
 const WORKOUT_PRESETS = [
+  { name: '40 MIN FOR FAT FUCK', type: 'steady', warm: 5, mins: 30, cool: 5, lo: 60, hi: 70, sub: '5 min warm-up, 30 min at 60–70% of max heart rate, 5 min cool-down' },
   { name: 'Tabata', type: 'iv', work: 20, rest: 10, rounds: 8, sub: '8 × 20 s hard, 10 s easy · 4 min' },
   { name: '30/30', type: 'iv', work: 30, rest: 30, rounds: 10, sub: '10 × 30 s hard, 30 s easy · 10 min' },
   { name: '1 on, 1 off', type: 'iv', work: 60, rest: 60, rounds: 8, sub: '8 × 1 min hard, 1 min easy · 16 min' },
@@ -2914,18 +2915,25 @@ async function refreshBenchPBs() {
 }
 function workoutLabel(w) {
   if (!w || w.type === 'off') return 'free ride';
+  if (w.type === 'steady') return w.name || 'Steady ride';
   if (w.type === 'bench') { const B = benchById(w.bench); return B ? B.name : 'benchmark'; }
   const warm = w.warmup ? ` + ${w.warmup} min warm-up` : '';
   return w.type === 'emom' ? `${w.name || 'EMOM'} (${w.target} kcal × ${w.rounds})${warm}` : `${w.name || 'Intervals'} (${w.rounds} × ${w.work}/${w.rest} s)${warm}`;
 }
 function buildSegs(w) {
   const segs = [{ k: 'ready', secs: READY_SECS }];
+  if (w.type === 'steady') {
+    // A steady block held in a heart rate band, between a warm-up and a cool-down.
+    if (w.warm > 0) segs.push({ k: 'warmup', secs: Math.round(w.warm * 60) });
+    segs.push({ k: 'steady', secs: Math.round(w.mins * 60), lo: w.lo, hi: w.hi });
+    if (w.cool > 0) segs.push({ k: 'cool', secs: Math.round(w.cool * 60) });
+  }
   if (w.warmup > 0) segs.push({ k: 'warmup', secs: Math.round(w.warmup * 60) });
   if (w.type === 'bench') {
     const B = benchById(w.bench);
     segs.push(B.secs ? { k: 'bench', secs: B.secs } : { k: 'bench', secs: 86400, target: B.target });
   }
-  for (let r = 1; w.type !== 'bench' && r <= w.rounds; r++) {
+  for (let r = 1; w.type !== 'bench' && w.type !== 'steady' && r <= w.rounds; r++) {
     if (w.type === 'emom') segs.push({ k: 'work', secs: 60, round: r, target: w.target });
     else {
       segs.push({ k: 'work', secs: w.work, round: r });
@@ -3000,7 +3008,7 @@ function workoutTick() {
     }
     W.done = true;
     Beep.done(); flashIv();
-    toast('Workout done. Keep riding to cool down, or tap Finish.');
+    toast(W.type === 'steady' ? `${W.name} done. Tap Finish to save it.` : 'Workout done. Keep riding to cool down, or tap Finish.');
     return;
   }
   if (i < 0) return;
@@ -3009,7 +3017,7 @@ function workoutTick() {
     if (cur && cur.i1 == null) cur.i1 = W.t0 + g.at;
     const base = W.t0 + g.at;
     W.log.push({ seg: i, k: g.k, round: g.round || 0, i0: base, i1: null, target: g.target || null, hit: null });
-    if (g.k === 'work') Beep.work(); else if (g.k === 'rest') Beep.rest(); else if (g.k === 'warmup') Beep.rest();
+    if (g.k === 'work' || g.k === 'steady') Beep.work(); else if (g.k === 'rest' || g.k === 'warmup' || g.k === 'cool') Beep.rest();
     flashIv();
   }
   const L = W.log[W.log.length - 1];
@@ -3025,10 +3033,33 @@ function workoutTick() {
     const got = (S.e[n - 1] || 0) - (L.i0 ? S.e[L.i0 - 1] || 0 : 0);
     if (got >= g.target) { L.hit = t - g.at; Beep.hit(); }
   }
+  // Steady block: seconds in the heart rate band, and a beep after 20 s out of it.
+  if (g.k === 'steady' && W.lastZoneT !== t) {
+    W.lastZoneT = t;
+    const b = steadyBand(g), h = curHr();
+    const dir = !b || !h ? 0 : h > b.hi ? 1 : h < b.lo ? -1 : 0;
+    if (b && h && !dir) L.inZone = (L.inZone || 0) + 1;
+    if (b && h) L.hrSecs = (L.hrSecs || 0) + 1;
+    if (dir !== (L.outDir || 0)) { L.outDir = dir; L.outSince = t; L.cued = false; }
+    if (dir && !L.cued && t - L.outSince >= 20) { L.cued = true; if (dir > 0) Beep.rest(); else Beep.count(); }
+  }
   // 3-2-1 before work starts (and before the end).
   const left = g.at + g.secs - t;
   const next = segs[i + 1];
-  if (left <= 3 && left >= 1 && (!next || next.k === 'work' || next.k === 'bench') && W.lastCount !== t) { W.lastCount = t; Beep.count(); }
+  if (left <= 3 && left >= 1 && (!next || next.k === 'work' || next.k === 'bench' || next.k === 'steady') && W.lastCount !== t) { W.lastCount = t; Beep.count(); }
+}
+/* The steady block's heart rate band in bpm, from max heart rate (Settings). */
+function steadyBand(g) {
+  const m = maxHr();
+  return m ? { lo: Math.round(m * g.lo / 100), hi: Math.round(m * g.hi / 100) } : null;
+}
+function steadySummary(W) {
+  const L = W.log.find(l => l.k === 'steady');
+  if (!L) return 'steady block not reached';
+  const g = W.segs[L.seg];
+  const len = L.i1 != null ? L.i1 - L.i0 : Math.max(1, L.hrSecs || 0);
+  const inZ = L.inZone || 0;
+  return L.hrSecs ? `in zone ${fmtDur(inZ)} of ${fmtDur(len)} (${Math.round(inZ / len * 100)}%)` : 'no heart rate in the steady block';
 }
 function finishBench(W, value) {
   const B = benchById(W.bench);
@@ -3060,6 +3091,7 @@ function renderWorkout() {
     $('#ivClock').textContent = B && B.target != null ? '00:00' : fmtDur(total);
     $('#ivFill').style.width = '0%';
     $('#ivTarget').textContent = 'Starts when you start riding';
+    if (w.type === 'steady') { const b = steadyBand({ lo: w.lo, hi: w.hi }); $('#ivNext').textContent = b ? `zone ${b.lo}–${b.hi} bpm` : 'set max HR for the zone'; return; }
     const pb = B && BenchPB[B.id];
     $('#ivNext').textContent = B ? (pb && pb.value != null ? `PB ${fmtBench(B, pb.value)}` : 'no PB yet') : '';
     return;
@@ -3073,19 +3105,20 @@ function renderWorkout() {
     $('#ivRound').textContent = W.name;
     $('#ivClock').textContent = fmtDur(segs[segs.length - 1].at + segs[segs.length - 1].secs - READY_SECS);
     $('#ivFill').style.width = '100%'; bar.className = 'iv-bar';
-    const hits = works.filter(l => l.target).length ? `${works.filter(l => l.hit != null).length}/${works.length} minutes on target` : `${works.length} ${works.length === 1 ? 'round' : 'rounds'}`;
-    $('#ivTarget').textContent = hits; $('#ivNext').textContent = 'cool down';
+    const hits = W.type === 'steady' ? steadySummary(W) : works.filter(l => l.target).length ? `${works.filter(l => l.hit != null).length}/${works.length} minutes on target` : `${works.length} ${works.length === 1 ? 'round' : 'rounds'}`;
+    $('#ivTarget').textContent = hits; $('#ivNext').textContent = W.type === 'steady' ? 'nice work' : 'cool down';
     return;
   }
   let i = segs.findIndex(g => t >= g.at && t < g.at + g.secs);
   if (i < 0) i = 0;
   const g = segs[i], left = g.at + g.secs - t, next = segs[i + 1];
-  const names = { ready: 'Get ready', warmup: 'Warm-up', work: 'Work', rest: 'Rest' };
-  phase.className = 'iv-phase ' + g.k; phase.textContent = names[g.k];
-  card.dataset.k = g.k;
+  const names = { ready: 'Get ready', warmup: 'Warm-up', work: 'Work', rest: 'Rest', steady: 'Steady', cool: 'Cool-down' };
+  const kk = g.k === 'steady' ? 'work' : g.k === 'cool' ? 'rest' : g.k;
+  phase.className = 'iv-phase ' + kk; phase.textContent = names[g.k];
+  card.dataset.k = kk;
   $('#ivRound').textContent = g.round ? `round ${g.round} of ${rounds}` : W.name;
   $('#ivClock').textContent = fmtDur(left);
-  bar.className = 'iv-bar' + (g.k === 'work' ? '' : ' rest');
+  bar.className = 'iv-bar' + (kk === 'work' ? '' : ' rest');
   $('#ivFill').style.width = `${Math.min(100, (t - g.at + 1) / g.secs * 100)}%`;
   let target = '';
   if (g.target) {
@@ -3094,8 +3127,19 @@ function renderWorkout() {
     const got = L ? (S.e[n - 1] || 0) - (L.i0 ? S.e[L.i0 - 1] || 0 : 0) : 0;
     target = L && L.hit != null ? `<b>✓ ${g.target} kcal in ${L.hit} s</b>, rest` : `<b>${Math.max(0, g.target - got).toFixed(1)}</b> kcal to go`;
   }
+  let nextTxt = next ? `next: ${names[next.k].toLowerCase()} ${fmtDur(next.secs)}` : 'last one';
+  if (g.k === 'steady') {
+    const b = steadyBand(g), h = curHr(), L = W.log[W.log.length - 1];
+    if (!b) target = 'Set max heart rate or age in Settings to see your zone';
+    else if (!h) target = `Aim <b>${b.lo}–${b.hi}</b> bpm · no heart rate`;
+    else target = `<b>${h}</b> bpm · aim ${b.lo}–${b.hi} · ${h > b.hi ? '<b>▼ ease off</b>' : h < b.lo ? '<b>▲ push a bit</b>' : '<b>✓ in zone</b>'}`;
+    if (L && L.k === 'steady') nextTxt = `in zone ${fmtDur(L.inZone || 0)}`;
+  } else if (next && next.k === 'steady') {
+    const b = steadyBand(next);
+    if (b) target = `Then hold <b>${b.lo}–${b.hi}</b> bpm`;
+  }
   $('#ivTarget').innerHTML = target;
-  $('#ivNext').textContent = next ? `next: ${names[next.k].toLowerCase()} ${fmtDur(next.secs)}` : 'last one';
+  $('#ivNext').textContent = nextTxt;
 }
 function renderBench(W, r) {
   const card = $('#ivCard'), phase = $('#ivPhase'), bar = card.querySelector('.iv-bar');
@@ -3143,7 +3187,7 @@ function renderBench(W, r) {
 }
 function openWorkoutSheet() {
   const w = settings.workout || {};
-  const isOn = p => w.type !== 'off' && w.name === p.name && w.type === p.type && (p.type === 'emom' ? w.target === p.target && w.rounds === p.rounds : w.work === p.work && w.rest === p.rest && w.rounds === p.rounds);
+  const isOn = p => w.type !== 'off' && w.name === p.name && w.type === p.type && (p.type === 'steady' || p.type === 'emom' ? w.target === p.target && w.rounds === p.rounds : w.work === p.work && w.rest === p.rest && w.rounds === p.rounds);
   $('#workoutList').innerHTML = [
     `<button class="opt ${w.type === 'off' ? 'on' : ''}" data-act="wPreset" data-i="-1"><span>Free ride</span><small>no timer</small></button>`,
     ...WORKOUT_PRESETS.map((p, i) => `<button class="opt ${isOn(p) ? 'on' : ''}" data-act="wPreset" data-i="${i}"><span>${p.name}</span><small>${p.sub}</small></button>`),
@@ -3476,7 +3520,9 @@ async function renderDetail(id) {
     wk.classList.remove('hidden');
   } else if (ride.workout) {
     const works = workLog(ride);
-    wk.innerHTML = `⏱ ${esc(ride.workout.name)}: <b>${works.length}</b> ${works.length === 1 ? 'round' : 'rounds'}${ride.workout.stopped ? ' (stopped early)' : ''}`;
+    wk.innerHTML = ride.workout.type === 'steady'
+      ? `⏱ ${esc(ride.workout.name)}: ${steadySummary(ride.workout)}${ride.workout.stopped ? ' (stopped early)' : ''}`
+      : `⏱ ${esc(ride.workout.name)}: <b>${works.length}</b> ${works.length === 1 ? 'round' : 'rounds'}${ride.workout.stopped ? ' (stopped early)' : ''}`;
     wk.classList.remove('hidden');
   } else wk.classList.add('hidden');
   const race = $('#dRace');
@@ -4348,7 +4394,7 @@ document.addEventListener('click', e => {
     case 'wPreset': {
       const i = Number(btn.dataset.i);
       if (i < 0) setWorkout({ type: 'off', name: 'Free ride' });
-      else { const p = WORKOUT_PRESETS[i]; setWorkout({ type: p.type, name: p.name, work: p.work || 20, rest: p.rest ?? 10, rounds: p.rounds, target: p.target || 15, warmup: 0 }); }
+      else { const { sub, ...p } = WORKOUT_PRESETS[i]; setWorkout({ work: 20, rest: 10, rounds: 8, target: 15, ...p, warmup: 0 }); }
       break;
     }
     case 'wCustom': {
