@@ -600,15 +600,16 @@ html[data-theme="matrix"] .cal-grid .c { text-transform: none; letter-spacing: 0
 
   <h3>Apple Health</h3>
   <div class="card stack">
-    <div>The app copies the ride to the clipboard and runs an Apple Shortcut that logs it as a workout. Set the Shortcut up once:</div>
+    <div>Send to Apple Health opens the iPhone share sheet, where you pick an Apple Shortcut that logs the ride as a workout. The ride is also copied to the clipboard. Set the Shortcut up once:</div>
     <ol class="steps">
       <li>Open <b>Shortcuts</b>, tap <b>+</b>, and name it exactly as in the box below.</li>
-      <li>Add <b>Get Clipboard</b>.</li>
-      <li>Add <b>Get Dictionary from Input</b> (input: Clipboard).</li>
+      <li>Tap <b>ⓘ</b> and turn on <b>Show in Share Sheet</b>. In the <b>Receive</b> block at the top, pick <b>Text</b>, and under <b>If there's no input</b> pick <b>Get Clipboard</b>.</li>
+      <li>Add <b>Get Dictionary from Input</b> (input: <b>Shortcut Input</b>).</li>
       <li>Add <b>Log Workout</b>. Type: <b>Cycling</b> (or Indoor Cycling). For Date, Duration, Calories and Distance, tap the field, pick <b>Dictionary</b>, choose <b>Get Value for Key</b>, and type the key: <code>start</code>, <code>minutes</code> (unit min), <code>kcal</code>, <code>km</code> (unit km).</li>
       <li>Optional: add <b>Show Notification</b> “Ride saved to Health”.</li>
-      <li>Run it once by hand after tapping Send, and tap <b>Always Allow</b> for Health.</li>
+      <li>Tap <b>Send to Apple Health</b> on a ride and pick the Shortcut at the bottom of the share sheet (<b>Edit Actions</b> there can move it to the top). Tap <b>Always Allow</b> for Health the first time.</li>
     </ol>
+    <div class="muted small-text">Already made it with <b>Get Clipboard</b> as the first step? Just turn on <b>Show in Share Sheet</b>; it keeps working. Without the share sheet, the ride stays on the clipboard, so asking Siri or Back Tap (iPhone Settings › Accessibility › Touch › Back Tap) to run the Shortcut also works.</div>
     <label class="setting"><span>Shortcut name</span><input type="text" id="sShortcut" style="width:55%"></label>
     <div class="muted small-text">If your Apple Watch already recorded the ride as a workout, don't send it too, or Health counts the calories twice.</div>
   </div>
@@ -677,7 +678,7 @@ html[data-theme="matrix"] .cal-grid .c { text-transform: none; letter-spacing: 0
 
 <script>
 'use strict';
-const VERSION = '1.11.1';
+const VERSION = '1.11.2';
 
 /* =====================================================================
    Helpers
@@ -2593,7 +2594,7 @@ async function renderHistory() {
   $('#totals').innerHTML = blocks.map(([name, t]) => `<div class="tile"><div class="label">${name}</div><div class="value">${t.n} <span class="unit">ride${t.n === 1 ? '' : 's'}</span></div><div class="sub">${fmtDur(t.t)} · ${fmtKm(t.d)} km · ${Math.round(t.k)} kcal</div></div>`).join('');
   $('#rideList').innerHTML = rides.length ? rides.map(r => `
     <div class="ride-item" data-ride="${esc(r.id)}">
-      <div class="when">${esc(fmtWhen(r.start))}${r.demo ? '<span class="badge">demo</span>' : ''}${r.healthSentAt ? '<span class="badge">in Health</span>' : ''}</div>
+      <div class="when">${esc(fmtWhen(r.start))}${r.demo ? '<span class="badge">demo</span>' : ''}${r.healthSentAt && r.healthVia ? '<span class="badge">in Health</span>' : ''}</div>
       <div class="big">${fmtNum(r.stats && r.stats.avgPower)}<span class="unit">W avg</span></div>
       <div class="nums">${fmtDur(r.elapsed)} · ${fmtKm(r.dist)} km · ${Math.round(r.kcal || 0)} kcal</div>
     </div>`).join('') : '<div class="muted">No rides yet. Connect the bike on the Ride tab and start pedalling.</div>';
@@ -2673,7 +2674,7 @@ async function renderDetail(id) {
 
   $('#dBests').innerHTML = bestsTable(st);
   $('#dNotes').value = ride.notes || '';
-  $('#dHealthNote').textContent = ride.healthSentAt ? `Sent to Health on ${fmtWhen(ride.healthSentAt)}.` : 'Needs the one-time Shortcut from Settings.';
+  $('#dHealthNote').textContent = ride.healthSentAt && ride.healthVia ? `Sent to Health on ${fmtWhen(ride.healthSentAt)}.` : 'Opens the share sheet: pick your Health Shortcut. Set it up once in Settings.';
 }
 /* ---------- Splits (ErgZone-style table) ---------- */
 function fmtPace(secs, meters) {
@@ -2910,15 +2911,39 @@ function healthPayload(ride) {
     avgCadence: st.avgCadence == null ? 0 : Math.round(st.avgCadence),
   });
 }
-function sendToHealth() {
+function isIOS() {
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+// WebBLE (and other in-app browsers) can't open shortcuts:// links: the page turns into
+// "Navigation Failed, unsupported URL". So hand the ride over through the iOS share sheet,
+// where the Shortcut shows up as an action. The ride also goes on the clipboard, which the
+// Shortcut reads when it's run some other way (Siri, widget, Back Tap).
+async function sendToHealth() {
   const ride = currentRide;
   if (!ride) return;
+  const text = healthPayload(ride);
+  const note = $('#dHealthNote');
+  const name = settings.shortcutName || 'Echo Bike to Health';
   // Copy first, inside the tap, so iOS allows the clipboard write.
-  copyText(healthPayload(ride));
-  ride.healthSentAt = Date.now();
-  Store.putSummary(ride).catch(() => {});
-  $('#dHealthNote').textContent = 'Copied. Opening Shortcuts…';
-  setTimeout(() => { location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(settings.shortcutName); }, 150);
+  copyText(text);
+  if (isIOS() && navigator.share) {
+    try {
+      await navigator.share({ text });
+      ride.healthSentAt = Date.now();
+      ride.healthVia = 'share';
+      Store.putSummary(ride).catch(() => {});
+      note.textContent = `Sent to “${name}” on ${fmtWhen(ride.healthSentAt)}.`;
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') {
+        note.textContent = `Cancelled. The ride is still on the clipboard, so running “${name}” now also sends it.`;
+        return;
+      }
+    }
+  }
+  note.textContent = isIOS()
+    ? `Copied. Now run “${name}”: ask Siri, tap it in Shortcuts or its widget, or double-tap the back of the phone if Back Tap runs it.`
+    : 'Copied. Apple Health needs the iPhone: send it from Echo Log there.';
 }
 async function exportBackup() {
   const list = await Store.list();
