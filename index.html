@@ -283,6 +283,128 @@ html[data-theme="matrix"] .banner { border: 1px solid var(--line); border-left: 
 html[data-theme="matrix"] .banner.error { border-left-color: var(--critical); }
 html[data-theme="matrix"] .modal .card { border-color: rgba(0, 255, 65, .5); box-shadow: var(--glow); }
 html[data-theme="matrix"] pre.debug { background: #000; color: var(--accent); border: 1px solid var(--line); }
+/* ================= STEAMPUNK LOOK ================= */
+html[data-theme="steampunk"] {
+  color-scheme: dark;
+  --bg: #1a120b;
+  --surface-1: #2a1d12;
+  --surface-2: #3a2817;
+  --line: #5c4328;
+  --text-primary: #f3e4c4;
+  --text-secondary: #bfa27a;
+  --accent: #d4a24c;
+  --series-power: #c8942d;
+  --series-cadence: #5f83d4;
+  --series-speed: #26b094;
+  --series-hr: #da534f;
+  --cmp-you: #c8942d;
+  --cmp-ghost: #26b094;
+  --heat1: #604008; --heat2: #976712; --heat3: #cd9130; --heat4: #f8c379;
+  --good: #6ba547;
+  --warning: #e0a030;
+  --critical: #da534f;
+  --radius: 10px;
+  --brass: linear-gradient(180deg, #f2d48c 0%, #d4a24c 38%, #a8762a 70%, #7d5419 100%);
+  --rivet: #e9c97f;
+  --font-chart: 11px Palatino, "Palatino Linotype", "Book Antiqua", "Iowan Old Style", serif;
+  --font-plate: Copperplate, "Copperplate Gothic Light", "Copperplate Gothic", "Palatino Linotype", serif;
+  font-family: Palatino, "Palatino Linotype", "Book Antiqua", "Iowan Old Style", serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  background:
+    radial-gradient(ellipse 120% 80% at 50% 20%, rgba(92, 62, 30, .55) 0%, rgba(26, 18, 11, 0) 70%),
+    repeating-linear-gradient(94deg, rgba(255, 220, 160, .018) 0 2px, rgba(0, 0, 0, .025) 2px 5px, rgba(0, 0, 0, 0) 5px 11px),
+    #1a120b;
+}
+/* The body stays see-through so the gears canvas (behind it) shows. */
+html[data-theme="steampunk"] body { background: transparent; }
+html[data-theme="steampunk"] #app::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 40;
+  background: radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, 0) 58%, rgba(10, 5, 0, .5) 100%);
+}
+html[data-theme="steampunk"].rot #app::after { position: absolute; }
+html[data-theme="steampunk"] #rain { display: block; opacity: .14; }
+/* Brass-framed panels with a rivet in each corner. */
+html[data-theme="steampunk"] .card,
+html[data-theme="steampunk"] .tile,
+html[data-theme="steampunk"] .ride-item {
+  background:
+    radial-gradient(circle at 7px 7px, var(--rivet) 0 1.4px, #6b4716 2.4px, transparent 3.2px),
+    radial-gradient(circle at calc(100% - 7px) 7px, var(--rivet) 0 1.4px, #6b4716 2.4px, transparent 3.2px),
+    radial-gradient(circle at 7px calc(100% - 7px), var(--rivet) 0 1.4px, #6b4716 2.4px, transparent 3.2px),
+    radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), var(--rivet) 0 1.4px, #6b4716 2.4px, transparent 3.2px),
+    linear-gradient(160deg, #35251a 0%, #261a10 100%);
+  border: 2px solid #8a6428;
+  box-shadow: inset 0 0 0 1px rgba(242, 212, 140, .16), inset 0 0 20px rgba(0, 0, 0, .55), 0 2px 6px rgba(0, 0, 0, .55);
+}
+html[data-theme="steampunk"] .card .tiles .tile { background: linear-gradient(160deg, #3f2c1b, #2e2014); border-width: 1px; }
+html[data-theme="steampunk"] .conn-card { padding: 0; }
+html[data-theme="steampunk"] h2,
+html[data-theme="steampunk"] h3,
+html[data-theme="steampunk"] .tile .label,
+html[data-theme="steampunk"] .hero .label,
+html[data-theme="steampunk"] .stat-strip .xl,
+html[data-theme="steampunk"] nav.tabs a,
+html[data-theme="steampunk"] th { font-family: var(--font-plate); }
+html[data-theme="steampunk"] h2 { color: var(--accent); letter-spacing: .08em; text-transform: uppercase; font-size: 18px; text-shadow: 0 1px 0 #000; }
+html[data-theme="steampunk"] h3 { color: var(--accent); letter-spacing: .12em; }
+html[data-theme="steampunk"] h3::before { content: "\2699\FE0E  "; opacity: .8; }
+html[data-theme="steampunk"] .hero .value,
+html[data-theme="steampunk"] .stat-strip .xv {
+  background: var(--brass); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 1px rgba(0, 0, 0, .7));
+}
+html[data-theme="steampunk"] .hero .value { font-size: 100px; font-weight: 700; }
+html[data-theme="steampunk"] .tile .value,
+html[data-theme="steampunk"] .ride-item .big,
+html[data-theme="steampunk"] table.splits tr.total td { color: #f6dc9b; text-shadow: 0 1px 0 #000; }
+html[data-theme="steampunk"] .tile .value { font-size: 32px; }
+html[data-theme="steampunk"] .totals .tile .value { font-size: 20px; }
+html[data-theme="steampunk"] .tile .label, html[data-theme="steampunk"] .hero .label { letter-spacing: .12em; color: var(--text-secondary); }
+/* Buttons: brass plates; the main ones polished, the rest dark with a brass rim. */
+html[data-theme="steampunk"] button {
+  font-family: var(--font-plate); letter-spacing: .05em;
+  background: linear-gradient(180deg, #4a3320 0%, #2c1d11 100%); color: #f0cf86;
+  border: 2px solid #8a6428; border-radius: 8px;
+  box-shadow: inset 0 1px 0 rgba(242, 212, 140, .25), 0 2px 4px rgba(0, 0, 0, .6);
+}
+html[data-theme="steampunk"] button.primary,
+html[data-theme="steampunk"] button.good,
+html[data-theme="steampunk"] .controls button.primary,
+html[data-theme="steampunk"] .controls button.good,
+html[data-theme="steampunk"] .seg button.on,
+html[data-theme="steampunk"] .pager button.on {
+  background: var(--brass); color: #2a1806; border-color: #5e3f12; text-shadow: 0 1px 0 rgba(255, 238, 190, .55);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 214, .7), inset 0 -2px 3px rgba(80, 50, 10, .5), 0 2px 5px rgba(0, 0, 0, .6);
+}
+html[data-theme="steampunk"] .controls button { border-color: #b8862f; color: #f6dc9b; }
+html[data-theme="steampunk"] button.danger { color: #ff8a80; border-color: #a63b35; }
+html[data-theme="steampunk"] button.link { background: none; border: 0; box-shadow: none; color: var(--accent); font-family: inherit; letter-spacing: 0; text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; }
+html[data-theme="steampunk"] .conn-head { background: none; border: 0; box-shadow: none; font-family: inherit; letter-spacing: 0; color: var(--text-primary); border-radius: 0; }
+html[data-theme="steampunk"] .seg { background: #1f150d; border: 1px solid #5c4328; }
+html[data-theme="steampunk"] .seg button { background: none; border: 0; box-shadow: none; color: var(--text-secondary); }
+html[data-theme="steampunk"] .pager button { background: none; box-shadow: none; color: var(--text-secondary); border: 1px solid #5c4328; }
+html[data-theme="steampunk"] .ghost-row button { font-family: inherit; letter-spacing: 0; color: var(--text-primary); }
+html[data-theme="steampunk"] .dot.on { box-shadow: 0 0 6px var(--good); }
+html[data-theme="steampunk"] .state.rec { color: #f6dc9b; }
+html[data-theme="steampunk"] nav.tabs { background: linear-gradient(180deg, #2c1e12, #170f08); border-top: 2px solid #8a6428; box-shadow: 0 -2px 8px rgba(0, 0, 0, .6); }
+html[data-theme="steampunk"] nav.tabs a { letter-spacing: .06em; font-size: 13px; }
+html[data-theme="steampunk"] nav.tabs a.active { color: #f2d48c; }
+html[data-theme="steampunk"] .toast, html[data-theme="steampunk"] .pb-banner { background: var(--brass); color: #2a1806; border: 2px solid #5e3f12; }
+html[data-theme="steampunk"] .badge { background: transparent; border: 1px solid #8a6428; color: var(--accent); }
+html[data-theme="steampunk"] input[type=text], html[data-theme="steampunk"] input[type=number],
+html[data-theme="steampunk"] select, html[data-theme="steampunk"] textarea { background: #1f150d; color: #f3e4c4; border: 1px solid #8a6428; font-family: inherit; }
+html[data-theme="steampunk"] table.splits .num { background: transparent; border: 1px solid #8a6428; color: var(--text-secondary); }
+html[data-theme="steampunk"] table.splits .num.all { background: var(--brass); color: #2a1806; border-color: #5e3f12; }
+html[data-theme="steampunk"] .stat-strip { background: transparent; }
+html[data-theme="steampunk"] .stat-strip .xs { border: 2px solid #8a6428; background: linear-gradient(160deg, #35251a, #21160d); box-shadow: inset 0 0 14px rgba(0, 0, 0, .6); }
+html[data-theme="steampunk"] .modal .card { border-color: #d4a24c; }
+html[data-theme="steampunk"] pre.debug { background: #120c07; color: #f0cf86; border: 1px solid #5c4328; }
+html[data-theme="steampunk"] .odo-bar i, html[data-theme="steampunk"] .iv-bar i { background: var(--brass); }
+html[data-theme="steampunk"] .odo-big { color: #f6dc9b; }
+html[data-theme="steampunk"].land .hero .value { font-size: 84px; }
+html[data-theme="steampunk"].land .tile .value { font-size: 26px; }
+html[data-theme="steampunk"] .stat-grid .tile .value { font-size: 24px; }
+
 /* ================= ROTATED (90°) ================= */
 html.rot, html.rot body { overflow: hidden; height: 100%; }
 html.rot body { padding: 0; }
@@ -734,12 +856,12 @@ html.injected .rep-bar { display: none; }
   <div class="card">
     <label class="setting"><span><span>Weekly goal</span><div class="desc">Shown on the History tab, with your streak of weeks on goal. Weeks start on Monday.</div></span>
       <span style="white-space:nowrap"><input type="number" id="sGoalN" inputmode="numeric" min="1" max="10000" style="width:70px"> <select id="sGoalUnit"><option value="rides">rides</option><option value="minutes">minutes</option><option value="kcal">kcal</option></select></span></label>
-    <label class="setting"><span><span>Look</span><div class="desc">Matrix (green on black) or the classic look.</div></span>
-      <select id="sTheme"><option value="matrix">Matrix</option><option value="classic">Classic</option></select></label>
+    <label class="setting"><span><span>Look</span><div class="desc">Matrix (green on black), Steampunk (brass, copper and gears) or the classic look.</div></span>
+      <select id="sTheme"><option value="matrix">Matrix</option><option value="steampunk">Steampunk</option><option value="classic">Classic</option></select></label>
     <label class="setting"><span><span>Rotate screen</span><div class="desc">Turns the whole app 90° for a phone mounted sideways. The Rotate button at the bottom switches it on and off.</div></span>
       <select id="sRotate"><option value="off">Off</option><option value="cw">90° clockwise</option><option value="ccw">90° anticlockwise</option></select></label>
     <label class="setting"><span><span>Colour the splits</span><div class="desc">Like Excel's colour scales: green where a split beat the ride average, red where it fell short, stronger the further off. Heart rate takes its zone colour.</div></span><input type="checkbox" id="sSplitColors"></label>
-    <label class="setting"><span><span>Digital rain</span><div class="desc">Falling code behind the Matrix look. Turn off to save battery.</div></span><input type="checkbox" id="sRain"></label>
+    <label class="setting"><span><span>Background animation</span><div class="desc">Falling code behind the Matrix look, turning gears behind Steampunk. Turn off to save battery.</div></span><input type="checkbox" id="sRain"></label>
   </div>
   <div class="card" style="margin-top:10px">
     <label class="setting"><span><span>Start when I pedal</span><div class="desc">Recording starts on the first pedal stroke after you connect.</div></span><input type="checkbox" id="sAutoStart"></label>
@@ -836,7 +958,7 @@ html.injected .rep-bar { display: none; }
 
 <script>
 'use strict';
-const VERSION = '1.13.0';
+const VERSION = '1.14.0';
 
 /* =====================================================================
    Helpers
@@ -1419,19 +1541,22 @@ function setStrapState(state) {
 }
 
 /* Matrix digital rain: a low-frame-rate canvas behind the page. */
+/* Background animation: digital rain (Matrix) or slowly turning, meshing gears (Steampunk). */
 const Rain = (() => {
   const cv = document.getElementById('rain');
   const ctx = cv.getContext('2d');
   const glyphs = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789ECHO:.=*+-<>';
   const size = 16;
-  let drops = [], timer = null, W = 0, H = 0;
+  let drops = [], timer = null, W = 0, H = 0, mode = null, gears = [], t0 = 0;
   function resize() {
     W = cv.width = cv.clientWidth || window.innerWidth;
     H = cv.height = cv.clientHeight || window.innerHeight;
     drops = Array.from({ length: Math.ceil(W / size) }, () => Math.floor(Math.random() * H / size));
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    if (mode === 'rain') { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); }
+    if (mode === 'gears') layoutGears();
   }
   function frame() {
+    if (mode === 'gears') { drawGears(); return; }
     ctx.fillStyle = 'rgba(0, 0, 0, 0.09)';
     ctx.fillRect(0, 0, W, H);
     ctx.font = `${size}px ui-monospace, Menlo, monospace`;
@@ -1443,12 +1568,77 @@ const Rain = (() => {
       drops[i] = (y > H && Math.random() > 0.975) ? 0 : drops[i] + 1;
     }
   }
+  /* Two chains of gears. Each gear's teeth are sized alike (teeth ∝ radius), and each
+     driven gear's angle follows from its driver so the teeth stay meshed. */
+  const PITCH = 13, DEPTH = 7;
+  function layoutGears() {
+    const u = Math.min(W, H);
+    const chain = (x, y, specs) => {
+      const out = [];
+      let prev = null;
+      for (const [rf, angDeg] of specs) {
+        const R = Math.max(24, rf * u), N = Math.max(8, Math.round(2 * Math.PI * R / PITCH));
+        const g = { R, N, x, y, prev, a: 0 };
+        if (prev) {
+          g.a = angDeg * Math.PI / 180;
+          const d = prev.R + R - DEPTH;
+          g.x = prev.x + d * Math.cos(g.a); g.y = prev.y + d * Math.sin(g.a);
+        }
+        out.push(g); prev = g;
+      }
+      return out;
+    };
+    gears = [
+      ...chain(W * 0.92, H * 0.14, [[0.30, 0], [0.16, 160], [0.22, 105], [0.10, 30]]),
+      ...chain(W * 0.06, H * 0.86, [[0.34, 0], [0.13, -40], [0.19, -95]]),
+    ];
+  }
+  function drawGear(g, th) {
+    const { x, y, R, N } = g, r = R - DEPTH, step = 2 * Math.PI / N;
+    ctx.beginPath();
+    for (let k = 0; k < N; k++) {
+      const c = th + k * step;
+      const pts = [[r, c - step * 0.36], [R, c - step * 0.2], [R, c + step * 0.2], [r, c + step * 0.36], [r, c + step * 0.64]];
+      pts.forEach(([rad, a], j) => { const px = x + rad * Math.cos(a), py = y + rad * Math.sin(a); if (k === 0 && j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+    }
+    ctx.closePath();
+    // Rim with windows between the spokes, cut out with even-odd filling.
+    const inner = r * 0.74, hub = r * 0.26, spokes = R > 60 ? 6 : 4;
+    ctx.moveTo(x + inner, y); ctx.arc(x, y, inner, 0, Math.PI * 2, true);
+    ctx.fill('evenodd');
+    ctx.beginPath(); ctx.arc(x, y, hub, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = Math.max(4, R * 0.09); ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let k = 0; k < spokes; k++) { const a = th + k * 2 * Math.PI / spokes; ctx.moveTo(x, y); ctx.lineTo(x + inner * Math.cos(a), y + inner * Math.sin(a)); }
+    ctx.stroke();
+    ctx.save(); ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath(); ctx.arc(x, y, hub * 0.4, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+  function drawGears() {
+    ctx.clearRect(0, 0, W, H);
+    const t = (Date.now() - t0) / 1000;
+    ctx.fillStyle = '#d9a648'; ctx.strokeStyle = '#d9a648';
+    for (const g of gears) {
+      if (!g.prev) g.th = (g.R > 100 ? 1 : -1) * t * 0.12;
+      else {
+        const p = g.prev, a = g.a;
+        // Tooth of the driver at the contact point meets a gap of this gear.
+        g.th = a + Math.PI - Math.PI / g.N + (a - p.th) * p.N / g.N;
+      }
+      drawGear(g, g.th);
+    }
+  }
   const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function wanted() { return settings.theme === 'matrix' && settings.rain && !reduced && document.visibilityState === 'visible' && !document.documentElement.classList.contains('report'); }
+  function want() {
+    if (!settings.rain || reduced || document.visibilityState !== 'visible' || document.documentElement.classList.contains('report')) return null;
+    return settings.theme === 'matrix' ? 'rain' : settings.theme === 'steampunk' ? 'gears' : null;
+  }
   function sync(relayout) {
+    const w = want();
+    if (timer && w !== mode) { clearInterval(timer); timer = null; ctx.clearRect(0, 0, W, H); }
     if (relayout && timer) resize();
-    if (wanted() && !timer) { resize(); timer = setInterval(frame, 90); }
-    else if (!wanted() && timer) { clearInterval(timer); timer = null; ctx.clearRect(0, 0, W, H); }
+    if (w && !timer) { mode = w; t0 = t0 || Date.now(); resize(); frame(); timer = setInterval(frame, w === 'gears' ? 70 : 90); }
+    if (!w) mode = null;
   }
   window.addEventListener('resize', () => { if (timer) resize(); });
   document.addEventListener('visibilitychange', () => sync());
@@ -1481,7 +1671,7 @@ function toggleRotate() {
 }
 
 function applyTheme() {
-  document.documentElement.dataset.theme = settings.theme === 'classic' ? 'classic' : 'matrix';
+  document.documentElement.dataset.theme = ['classic', 'steampunk'].includes(settings.theme) ? settings.theme : 'matrix';
   Rain.sync();
   liveChart.draw();
 }
