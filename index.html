@@ -418,6 +418,58 @@ html[data-theme="matrix"] .cal-grid .c { text-transform: none; letter-spacing: 0
 .trend-axis { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; font-size: 10px; color: var(--text-secondary); margin-top: 4px; text-align: center; }
 .hidden { display: none !important; }
 
+/* ================= STATS SCREEN (swipe left from Ride) ================= */
+.pager { display: flex; justify-content: center; gap: 6px; margin: 0 0 10px; }
+.pager button { min-height: 0; padding: 5px 16px; font-size: 14px; font-weight: 600; border-radius: 999px; background: none; color: var(--text-secondary); border: 1px solid var(--line); }
+.pager button.on { background: var(--surface-2); color: var(--text-primary); border-color: transparent; }
+.pager button:active { transform: none; }
+.stat-strip { position: sticky; top: env(safe-area-inset-top); z-index: 5; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: var(--bg); padding: 6px 0 8px; }
+html.rot .stat-strip { top: 0; }
+.stat-strip .xs { background: var(--surface-1); border-radius: var(--radius); padding: 6px 8px; text-align: center; min-width: 0; }
+.stat-strip .xl { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); }
+.stat-strip .xv { font-size: 34px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat-strip .xv.sm { font-size: 24px; line-height: 1.45; }
+.stat-strip .xz { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.card .tiles .tile { background: var(--surface-2); }
+.chart-title .key { font-weight: 400; margin-left: 6px; white-space: nowrap; }
+.trend-bars.pw { height: 96px; margin-top: 16px; }
+.trend-bars.pw .b i { background: var(--series-power); }
+.trend-bars.pw .b.best i { background: var(--accent); }
+.odo-big { font-size: 40px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.odo-big .unit { font-size: 16px; color: var(--text-secondary); font-weight: 500; margin-left: 4px; }
+.odo-bar { height: 10px; border-radius: 5px; background: var(--surface-2); overflow: hidden; }
+.odo-bar i { display: block; height: 100%; background: var(--accent); border-radius: 5px; }
+.odo-done { display: flex; flex-wrap: wrap; gap: 6px; }
+.odo-done span { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: var(--surface-2); color: var(--text-secondary); }
+.pb-banner {
+  position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 12px); transform: translate(-50%, -140%); z-index: 25;
+  background: var(--accent); color: #fff; font-weight: 700; font-size: 18px; padding: 12px 18px; border-radius: 14px; width: max-content;
+  box-shadow: 0 6px 24px rgba(0,0,0,.35); max-width: 92vw; text-align: center; transition: transform .25s; pointer-events: none;
+}
+html.rot .pb-banner { top: 12px; max-width: calc(var(--H) - 40px); }
+.pb-banner.show { transform: translate(-50%, 0); }
+html[data-theme="matrix"] .pb-banner { color: #000; box-shadow: var(--glow); }
+html[data-theme="matrix"] .stat-strip .xv { color: var(--accent); text-shadow: var(--glow); }
+@keyframes slideL { from { transform: translateX(36px); opacity: .25; } to { transform: none; opacity: 1; } }
+@keyframes slideR { from { transform: translateX(-36px); opacity: .25; } to { transform: none; opacity: 1; } }
+.view.slide-l { animation: slideL .22s ease-out; }
+.view.slide-r { animation: slideR .22s ease-out; }
+@media (prefers-reduced-motion: reduce) { .view.slide-l, .view.slide-r { animation: none; } }
+/* Stats tiles: three to a row, a little smaller, so a group of three fits one line on a phone. */
+.stat-grid .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.stat-grid .tile { padding: 8px 9px; }
+html .stat-grid .tile .value, html[data-theme="matrix"] .stat-grid .tile .value { font-size: 24px; }
+html .stat-grid .tile .label, html[data-theme="matrix"] .stat-grid .tile .label { font-size: 10.5px; letter-spacing: .05em; }
+.stat-grid .tile .unit { font-size: 12px; }
+.stat-grid .tile .sub { font-size: 11px; }
+html.land #view-ride > .pager { grid-column: 1 / -1; margin: 0; }
+html.land #view-stats > .pager { margin: 0 0 4px; }
+html.land .stat-strip { padding: 2px 0 6px; }
+html.land .stat-strip .xs { display: flex; align-items: baseline; justify-content: center; gap: 8px; padding: 4px 8px; }
+html.land .stat-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 14px; align-items: start; }
+html.land .stat-strip .xv { font-size: 26px; line-height: 1.15; }
+html.land .stat-strip .xv.sm { font-size: 20px; line-height: 1.15; }
+
 /* ================= REPORT (printable ride; the PDF on KUBIK) ================= */
 .rep-only { display: none; }
 html.report {
@@ -464,6 +516,7 @@ html.injected .rep-bar { display: none; }
 
 <!-- ================= RIDE ================= -->
 <section class="view active" id="view-ride">
+  <div class="pager" role="tablist" aria-label="Ride screens"><button class="on" data-act="page" data-to="ride" role="tab" aria-selected="true">Ride</button><button data-act="page" data-to="stats" role="tab" aria-selected="false">Stats ›</button></div>
   <div id="recovery" class="banner hidden"></div>
   <div id="nobt" class="banner error hidden">
     This browser can't use Bluetooth. On iPhone, open this page in a Web Bluetooth browser app such as <b>Bluefy</b> or <b>WebBLE</b>. On a PC, use Chrome or Edge.
@@ -533,6 +586,57 @@ html.injected .rep-bar { display: none; }
   </div>
 
   <div id="liveLaps"></div>
+</section>
+
+<!-- ================= STATS (swipe left from Ride) ================= -->
+<section class="view" id="view-stats">
+  <div class="pager" role="tablist" aria-label="Ride screens"><button data-act="page" data-to="ride" role="tab" aria-selected="false">‹ Ride</button><button class="on" data-act="page" data-to="stats" role="tab" aria-selected="true">Stats</button></div>
+  <div class="stat-strip">
+    <div class="xs"><div class="xl">Watts</div><div class="xv" id="xPower">--</div></div>
+    <div class="xs"><div class="xl">RPM</div><div class="xv" id="xCad">--</div></div>
+    <div class="xs"><div class="xl">Heart</div><div class="xv" id="xHr">--</div><div class="xz" id="xZone"></div></div>
+    <div class="xs"><div class="xl">Time</div><div class="xv sm" id="xTime">00:00</div><div class="xz" id="xKcal"></div></div>
+  </div>
+  <div class="stat-grid">
+    <div class="stat-col">
+      <h3>Right now</h3>
+      <div class="tiles" id="xNow"></div>
+      <h3 id="xRideH">This ride</h3>
+      <div class="tiles" id="xRide"></div>
+      <div class="card stack" style="margin-top:8px">
+        <div class="chart-title"><span><b>Power curve</b> <span class="key"><i class="sw you"></i>this ride <i class="sw ghost" style="margin-left:6px"></i>all-time best</span></span><span>W</span></div>
+        <div class="chart-wrap"><canvas id="xCurve"></canvas></div>
+        <div class="muted small-text" id="xCurveNote"></div>
+      </div>
+      <div class="card stack" style="margin-top:8px">
+        <div class="chart-title"><span><b id="xEffTitle">Sprints and fade</b></span><span>avg W</span></div>
+        <div class="tiles" id="xEffTiles"></div>
+        <div id="xEffBars"></div>
+        <div class="muted small-text" id="xEffNote"></div>
+      </div>
+      <div class="card stack" style="margin-top:8px">
+        <div class="chart-title"><span><b>Push vs spin</b></span><span>W by rpm</span></div>
+        <div class="tiles" id="xTqTiles"></div>
+        <div class="chart-wrap tall"><canvas id="xScatter"></canvas></div>
+        <div class="muted small-text" id="xTqNote"></div>
+      </div>
+    </div>
+    <div class="stat-col">
+      <h3>Progress</h3>
+      <div class="card stack">
+        <div class="chart-title"><span><b>Fitness and fatigue</b> <span class="key"><i class="sw you"></i>fitness <i class="sw ghost" style="margin-left:6px"></i>fatigue</span></span><span>load</span></div>
+        <div class="tiles" id="xFormTiles"></div>
+        <div class="chart-wrap"><canvas id="xForm"></canvas></div>
+        <div class="muted small-text" id="xFormNote"></div>
+      </div>
+      <div class="card stack" style="margin-top:8px">
+        <div class="chart-title"><span><b>Best efforts by month</b> <span class="key"><i class="sw you"></i>1 min <i class="sw ghost" style="margin-left:6px"></i>5 min</span></span><span>W</span></div>
+        <div class="chart-wrap"><canvas id="xTrend"></canvas></div>
+        <div class="muted small-text" id="xTrendNote"></div>
+      </div>
+      <div class="card stack" style="margin-top:8px" id="xOdo"></div>
+    </div>
+  </div>
 </section>
 
 <!-- ================= HISTORY ================= -->
@@ -646,6 +750,7 @@ html.injected .rep-bar { display: none; }
     <label class="setting"><span><span>Bike gone: let go after</span><div class="desc">Minutes without the bike before the app disconnects heart rate and saves the ride.</div></span><span style="white-space:nowrap"><input type="number" id="sHrTimeout" inputmode="numeric" min="1" max="120" style="width:64px"> min</span></label>
     <label class="setting"><span><span>Max heart rate</span><div class="desc">Sets your heart-rate zones and the % of max in the splits. Leave blank to estimate it from your age.</div></span><input type="number" id="sMaxHr" inputmode="numeric" min="100" max="230" placeholder="e.g. 185" style="width:90px"></label>
     <label class="setting"><span><span>Age</span><div class="desc" id="sAgeDesc">Used only to estimate max heart rate (208 − 0.7 × age) when you leave it blank.</div></span><input type="number" id="sAge" inputmode="numeric" min="10" max="100" style="width:90px"></label>
+    <label class="setting"><span><span>Body weight</span><div class="desc">For watts per kg on the Stats screen. Stays on this phone.</div></span><span style="white-space:nowrap"><input type="number" id="sWeight" inputmode="decimal" min="30" max="250" step="0.1" placeholder="kg" style="width:90px"> kg</span></label>
     <label class="setting"><span><span>Calories</span><div class="desc">Console number, or an estimate from the work you did (watts × time, 24 % efficiency). The console's is usually higher.</div></span>
       <select id="sCal"><option value="bike">Console</option><option value="work">From watts</option></select></label>
   </div>
@@ -700,6 +805,7 @@ html.injected .rep-bar { display: none; }
 </nav>
 
 <div class="toast" id="toast"></div>
+<div class="pb-banner" id="pbBanner" role="status" aria-live="polite"></div>
 <div class="modal hidden" id="workoutSheet"><div class="card sheet">
   <div class="row spread"><b>Workout</b><button class="small" data-act="workoutClose">Close</button></div>
   <div class="muted small-text" style="margin:6px 0 4px">Starts with a 10 s count-in when you start riding (or now, if you're already riding). Beeps on each change, with 3-2-1 before each work part.</div>
@@ -730,7 +836,7 @@ html.injected .rep-bar { display: none; }
 
 <script>
 'use strict';
-const VERSION = '1.12.0';
+const VERSION = '1.13.0';
 
 /* =====================================================================
    Helpers
@@ -806,6 +912,7 @@ const settings = Object.assign({
   goalN: 3,
   goalUnit: 'rides',
   splitColors: true,
+  weightKg: '',
 }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
 function saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
 
@@ -1466,6 +1573,7 @@ const Rec = {
     live.accDist = 0; live.accKcal = 0;
     this.lastTick = now;
     this.state = 'recording';
+    PB.load();
     renderControls();
   },
   pause() {
@@ -1631,6 +1739,7 @@ function finalizeRide(ride) {
   ride.kcalSource = (settings.calSource === 'bike' && ride.bikeEnergySeen) ? 'console' : 'estimate';
   ride.dist = n ? S.d[n - 1] : ride.dist;
   ride.stats = computeStats(S, ride.elapsed, ride.dist);
+  ride.curve = powerCurve(S.p);
   ride.end = ride.start + Math.round(wallDuration(ride) * 1000);
   ride.version = 1;
 }
@@ -1858,7 +1967,7 @@ class LineChart {
       const when = this.o.xfmt ? this.o.xfmt(i) : this.o.relative ? `${i - span} s` : fmtDur(x0 + i);
       const fmtV = val => val == null ? '–' : fmtNum(val, this.o.decimals) + ' ' + this.o.unit;
       this.tip.textContent = cmp
-        ? `${when} · you ${fmtV(v)} · ${cmp.label || 'ghost'} ${fmtV(cv2)}`
+        ? `${when} · ${this.o.mainLabel || 'you'} ${fmtV(v)} · ${cmp.label || 'ghost'} ${fmtV(cv2)}`
         : `${when} · ${v == null ? 'no data' : fmtV(v)}`;
       this.tip.style.display = 'block';
       const tw = this.tip.offsetWidth;
@@ -2729,6 +2838,395 @@ async function renderDetail(id) {
   $('#dNotes').value = ride.notes || '';
   $('#dHealthNote').textContent = ride.healthSentAt && ride.healthVia ? `Sent to Health on ${fmtWhen(ride.healthSentAt)}.` : 'Opens the share sheet: pick your Health Shortcut. Set it up once in Settings.';
 }
+/* =====================================================================
+   Stats screen (swipe left from Ride): live strip, this ride's power
+   curve, Normalised Power, sprints and fade, push vs spin, and progress
+   (fitness and fatigue, best efforts by month, lifetime odometer).
+   ===================================================================== */
+const CURVE_SECS = [1, 5, 15, 30, 60, 120, 300, 600, 1200, 1800, 3600];
+const CURVE_LABELS = ['1 s', '5 s', '15 s', '30 s', '1 min', '2 min', '5 min', '10 min', '20 min', '30 min', '60 min'];
+function powerCurve(P) { return CURVE_SECS.map(w => peakAvg(P, w)); }
+/* Normalised Power: 30 s rolling average, 4th power, mean, 4th root. */
+function normPower(P) {
+  if (P.length < 60) return null;
+  let sum = 0, acc = 0, k = 0;
+  for (let i = 0; i < P.length; i++) {
+    sum += P[i] || 0;
+    if (i >= 30) sum -= P[i - 30] || 0;
+    if (i >= 29) { acc += (sum / 30) ** 4; k++; }
+  }
+  return k ? Math.round((acc / k) ** 0.25) : null;
+}
+/* Hard efforts: workout rounds when there are some, else sprints (5 s or more at 1.4 × the ride's average or above, gaps up to 3 s bridged). */
+function findEfforts(ride) {
+  const P = ride.samples.p, n = P.length;
+  const wl = ride.workout && ride.workout.log ? ride.workout.log.filter(l => l.k === 'work') : [];
+  const mk = (i0, i1) => { const a = P.slice(i0, i1); return { i0, i1, avg: mean(a), peak: maxOf(a) }; };
+  if (wl.length) return { kind: 'rounds', thr: null, list: wl.map(l => mk(l.i0, Math.min(l.i1 == null ? n : l.i1, n))).filter(e => e.i1 - e.i0 >= 3 && e.avg != null) };
+  const avg = mean(P);
+  if (!avg) return { kind: 'sprints', thr: null, list: [] };
+  const thr = Math.max(150, Math.round(avg * 1.4));
+  const list = [];
+  let start = -1, last = -10;
+  for (let i = 0; i <= n; i++) {
+    const above = i < n && (P[i] || 0) >= thr;
+    if (above) { if (start < 0) start = i; last = i; }
+    else if (start >= 0 && (i - last > 3 || i === n)) { if (last + 1 - start >= 5) list.push(mk(start, last + 1)); start = -1; }
+  }
+  return { kind: 'sprints', thr, list };
+}
+/* Torque per stroke and how watts split between RPM and force. */
+function torqueStats(S) {
+  const pts = [];
+  for (let i = 0; i < S.p.length; i++) { const c = S.c[i], p = S.p[i]; if (c > 5 && p > 0) pts.push([c, p]); }
+  if (pts.length < 20) return null;
+  const tq = ([c, p]) => p / (2 * Math.PI * c / 60);
+  const T = pts.map(tq);
+  let best5 = 0;
+  for (let i = 4; i < T.length; i++) best5 = Math.max(best5, (T[i] + T[i - 1] + T[i - 2] + T[i - 3] + T[i - 4]) / 5);
+  let num = 0, den = 0;
+  for (const [c, p] of pts) { num += p * c ** 3; den += c ** 6; }
+  const sorted = pts.slice().sort((a, b) => a[1] - b[1]);
+  const easy = sorted.slice(0, sorted.length >> 1), hard = sorted.slice(Math.floor(sorted.length * 0.75));
+  const pr = mean(hard.map(x => x[1])) / mean(easy.map(x => x[1])), cr = mean(hard.map(x => x[0])) / mean(easy.map(x => x[0]));
+  const share = pr > 1.05 && cr > 0 ? Math.max(0, Math.min(1, Math.log(cr) / Math.log(pr))) : null;
+  return { avgT: mean(T), peakT: best5 || null, k: den ? num / den : null, share, pts };
+}
+function drawScatter(cv, pts, k) {
+  cv._args = [pts, k];
+  const ctx = cv.getContext('2d'), dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) return;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  const textSec = cssVar('--text-secondary'), grid = cssVar('--line');
+  ctx.font = cssVar('--font-chart') || '11px -apple-system, Segoe UI, sans-serif';
+  if (!pts || !pts.length) { ctx.fillStyle = textSec; ctx.textAlign = 'center'; ctx.fillText('No pedalling data yet', W / 2, H / 2); return; }
+  const padL = 36, padR = 10, padT = 8, padB = 30;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const xs = niceStep(Math.max(...pts.map(q => q[0])) * 1.08 / 5), ys = niceStep(Math.max(...pts.map(q => q[1])) * 1.08 / 4);
+  const xmax = Math.ceil(Math.max(...pts.map(q => q[0])) * 1.08 / xs) * xs, ymax = Math.ceil(Math.max(...pts.map(q => q[1])) * 1.08 / ys) * ys;
+  const X = c => padL + c / xmax * pw, Y = p => padT + ph - p / ymax * ph;
+  ctx.strokeStyle = grid; ctx.lineWidth = 1; ctx.fillStyle = textSec; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let v = 0; v <= ymax + 1e-9; v += ys) { const yy = Math.round(Y(v)) + 0.5; ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(W - padR, yy); ctx.stroke(); ctx.fillText(v, padL - 6, yy); }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let v = 0; v <= xmax + 1e-9; v += xs) ctx.fillText(v, X(v), H - padB + 5);
+  ctx.fillText('rpm', padL + pw / 2, H - 13);
+  ctx.fillStyle = cssVar('--series-power'); ctx.globalAlpha = 0.35;
+  const step = Math.max(1, Math.floor(pts.length / 1500));
+  for (let i = 0; i < pts.length; i += step) { ctx.beginPath(); ctx.arc(X(pts[i][0]), Y(pts[i][1]), 2.5, 0, Math.PI * 2); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  if (k) {
+    ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = cssVar('--text-primary'); ctx.lineWidth = 1.5; ctx.beginPath();
+    let pen = false, lx = 0, ly = 0;
+    for (let c = 0; c <= xmax; c += xmax / 80) { const p = k * c ** 3; if (p > ymax) break; const xx = X(c), yy = Y(p); if (pen) ctx.lineTo(xx, yy); else { ctx.moveTo(xx, yy); pen = true; } lx = xx; ly = yy; }
+    ctx.stroke(); ctx.restore();
+    ctx.fillStyle = cssVar('--text-primary'); ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+    ctx.fillText('fan curve', Math.min(lx, W - padR) - 4, ly - 2);
+  }
+}
+if (window.ResizeObserver) new ResizeObserver(() => { const cv = $('#xScatter'); if (cv._args) drawScatter(cv, ...cv._args); }).observe($('#xScatter'));
+
+/* Training load per ride: heart-rate load (TRIMP) when there is one; otherwise estimated from the work done, scaled by your rides that have both. */
+function loadModel(real) {
+  if (!real.length) return null;
+  const both = real.filter(r => r.heart && r.heart.trimp != null && r.stats && r.stats.work > 0).map(r => r.heart.trimp / r.stats.work).sort((a, b) => a - b);
+  const k = both.length ? both[both.length >> 1] : null;
+  let est = 0;
+  const byDay = new Map();
+  for (const r of real) {
+    let v;
+    if (r.heart && r.heart.trimp != null) v = r.heart.trimp;
+    else { est++; v = k && r.stats && r.stats.work ? r.stats.work * k : r.elapsed / 60 * 2; }
+    const key = dayKey(r.start);
+    byDay.set(key, (byDay.get(key) || 0) + v);
+  }
+  const first = startOfDay(new Date(Math.min(...real.map(r => r.start)))), today = startOfDay(new Date());
+  const a42 = 1 - Math.exp(-1 / 42), a7 = 1 - Math.exp(-1 / 7);
+  let fit = 0, fat = 0;
+  const days = [], F = [], T = [];
+  for (let d = first; d <= today; d = addDays(d, 1)) {
+    const L = byDay.get(dayKey(d)) || 0;
+    fit += (L - fit) * a42; fat += (L - fat) * a7;
+    days.push(d); F.push(Math.round(fit * 10) / 10); T.push(Math.round(fat * 10) / 10);
+  }
+  return { days, fit: F, fat: T, form: Math.round(fit - fat), est, n: real.length, heartBased: real.length - est };
+}
+const MILESTONES = [
+  [5, 'a parkrun (5 km)'], [42.2, 'a marathon'], [85, 'Sydney to Wollongong'], [160, 'Sydney to Newcastle'],
+  [286, 'Sydney to Canberra'], [880, 'Sydney to Melbourne'], [920, 'Sydney to Brisbane'], [1380, 'Sydney to Adelaide'],
+  [3930, 'Sydney to Perth'], [14500, 'around Australia on Highway 1'], [40075, 'around the Earth'],
+];
+
+const Stats = { base: null, lastFull: null, charts: {}, busy: false };
+async function ensureCurves(rides) {
+  for (const r of rides) {
+    if (r.curve) continue;
+    const full = await Store.get(r.id);
+    if (!full || !full.samples) continue;
+    full.curve = powerCurve(full.samples.p);
+    await Store.put(full);
+    r.curve = full.curve;
+  }
+}
+async function loadStatsBase(force) {
+  if (Stats.base && !force) return Stats.base;
+  const rides = await Store.list();
+  await ensureCurves(rides);
+  const real = rides.filter(r => !r.demo);
+  const best = CURVE_SECS.map((_, i) => { let b = null; for (const r of real) { const v = r.curve && r.curve[i]; if (v != null && (b == null || v > b)) b = v; } return b; });
+  Stats.base = { rides, real, best, last: rides[0] || null };
+  return Stats.base;
+}
+
+function renderStatStrip() {
+  const p = curPower(), c = curCadence(), h = curHr();
+  $('#xPower').textContent = p == null ? '--' : Math.round(p);
+  $('#xCad').textContent = c == null ? '--' : Math.round(c);
+  $('#xHr').textContent = h == null ? '--' : h;
+  const zi = h ? hrZone(h) : null;
+  $('#xZone').textContent = zi && zi.z ? `Z${zi.z} · ${Math.round(zi.pct)}%` : '';
+  const r = Rec.ride;
+  $('#xTime').textContent = r ? fmtDur(r.elapsed) : '00:00';
+  $('#xKcal').textContent = r ? `${Math.round(Rec.kcalNow())} kcal` : '';
+}
+const statTile = (label, value, unit, sub) => `<div class="tile"><div class="label">${label}</div><div class="value">${value}${unit ? `<span class="unit">${unit}</span>` : ''}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
+const fmtWkg = (w, kg) => (w == null || !kg ? '--' : (w / kg).toFixed(1));
+
+async function renderStats(entering) {
+  renderStatStrip();
+  if (Stats.busy) return;
+  Stats.busy = true;
+  try {
+    const base = await loadStatsBase(entering);
+    let ride = null, isLive = false;
+    if (Rec.ride && Rec.ride.samples.p.length) { ride = Rec.ride; isLive = true; }
+    else if (base.last) {
+      if (!Stats.lastFull || Stats.lastFull.id !== base.last.id) Stats.lastFull = await Store.get(base.last.id);
+      ride = Stats.lastFull;
+    }
+    renderNow(ride, isLive);
+    renderRideStats(ride, isLive, base);
+    if (entering) renderProgress(base);
+  } finally { Stats.busy = false; }
+}
+function renderNow(ride, isLive) {
+  const kg = parseFloat(settings.weightKg) || null;
+  if (!isLive || Rec.state !== 'recording') {
+    $('#xNow').innerHTML = [
+      statTile('Burn, kcal/min', '--', '', 'while you ride'),
+      statTile('On pace for', '--', 'kcal', 'while you ride'),
+      statTile('Watts per kg', '--', 'W/kg', kg ? 'while you ride' : 'set body weight in Settings'),
+    ].join('');
+    return;
+  }
+  const S = ride.samples, n = S.p.length;
+  const back = Math.min(60, n - 1);
+  const rate = back >= 10 ? (S.e[n - 1] - S.e[n - 1 - back]) / back * 60 : null;
+  const speed = back >= 10 ? (S.d[n - 1] - S.d[n - 1 - back]) / back : null;
+  const T = Math.ceil((n + 120) / 300) * 300;
+  const kNow = Rec.kcalNow();
+  const p10 = mean(S.p.slice(-10));
+  $('#xNow').innerHTML = [
+    statTile('Burn, kcal/min', rate == null ? '--' : rate.toFixed(1), '', rate == null ? 'after 10 s' : `about ${Math.round(rate * 60)} kcal/h`),
+    statTile('On pace for', rate == null ? '--' : Math.round(kNow + rate * (T - n) / 60), 'kcal', rate == null ? '' : `at ${fmtDur(T)} · ${fmtKm(ride.dist + (speed || 0) * (T - n))} km`),
+    statTile('Watts per kg', fmtWkg(p10, kg), 'W/kg', kg ? 'last 10 s' : 'set body weight in Settings'),
+  ].join('');
+}
+function renderRideStats(ride, isLive, base) {
+  $('#xRideH').textContent = !ride ? 'This ride' : isLive ? 'This ride, live' : `Last ride · ${fmtWhen(ride.start)}${ride.demo ? ' (demo)' : ''}`;
+  const kg = parseFloat(settings.weightKg) || null;
+  if (!ride) {
+    $('#xRide').innerHTML = '<div class="muted">No rides yet.</div>';
+    $('#xEffTiles').innerHTML = ''; $('#xEffBars').innerHTML = ''; $('#xEffNote').textContent = ''; $('#xTqTiles').innerHTML = ''; $('#xTqNote').textContent = '';
+    drawScatter($('#xScatter'), [], null);
+    return;
+  }
+  const S = ride.samples, P = S.p;
+  const avg = mean(P), np = normPower(P), vi = np && avg ? np / avg : null;
+  const curve = powerCurve(P);
+  const i5 = CURVE_SECS.indexOf(300);
+  $('#xRide').innerHTML = [
+    statTile('Normalised Power', fmtNum(np), 'W', np == null ? 'after 1 min' : `avg ${fmtNum(avg)} W`),
+    statTile('Variability', vi == null ? '--' : vi.toFixed(2), '', vi == null ? 'NP ÷ avg' : vi < 1.05 ? 'steady (NP ÷ avg)' : vi < 1.15 ? 'mixed (NP ÷ avg)' : 'surgy (NP ÷ avg)'),
+    statTile('Watts per kg', fmtWkg(avg, kg), 'W/kg', kg ? `NP ${fmtWkg(np, kg)} · 5 min ${fmtWkg(curve[i5], kg)}` : 'set body weight in Settings'),
+  ].join('');
+
+  // Power curve: this ride against the best of all real rides.
+  if (!Stats.charts.curve) Stats.charts.curve = new LineChart($('#xCurve'), { unit: 'W', colorVar: '--cmp-you', dots: true, minMax: 100, mainLabel: 'this ride' });
+  Stats.charts.curve.set(curve, { span: CURVE_SECS.length, xfmt: i => CURVE_LABELS[i] || '', compare: base.best.some(v => v != null) ? { data: base.best, label: 'all-time' } : null });
+  const beat = curve.map((v, i) => (v != null && base.best[i] != null && v >= base.best[i] ? CURVE_LABELS[i] : null)).filter(Boolean);
+  $('#xCurveNote').textContent = 'Your best average watts for each length of effort. Tap the chart to read values. '
+    + (!base.best.some(v => v != null) ? 'The all-time line appears after your first saved ride (demo rides don\'t count).'
+      : beat.length && !ride.demo ? `Matches or beats your all-time best at ${beat.join(', ')}.` : '');
+
+  // Sprints (or workout rounds) and fade.
+  const E = findEfforts(ride), L = E.list.slice(-40);
+  const word = E.kind === 'rounds' ? 'Rounds' : 'Sprints';
+  $('#xEffTitle').textContent = E.kind === 'rounds' ? 'Rounds and fade' : 'Sprints and fade';
+  const first = L[0], last = L[L.length - 1];
+  const fade = L.length >= 2 && first.avg ? (first.avg - last.avg) / first.avg * 100 : null;
+  const bestE = L.reduce((b, e) => (!b || e.avg > b.avg ? e : b), null);
+  $('#xEffTiles').innerHTML = [
+    statTile(word, E.list.length, '', E.kind === 'rounds' ? 'work rounds' : E.thr ? `5 s+ over ${E.thr} W` : ''),
+    statTile('Best', bestE ? Math.round(bestE.avg) : '--', 'W', bestE ? `avg over ${fmtDur(bestE.i1 - bestE.i0)}` : ''),
+    statTile('Fade', fade == null ? '--' : Math.abs(fade) < 0.5 ? '0%' : `${fade > 0 ? '−' : '+'}${Math.abs(fade).toFixed(0)}%`, '', fade == null ? 'needs 2 efforts' : `first ${Math.round(first.avg)} → last ${Math.round(last.avg)} W`),
+  ].join('');
+  if (L.length) {
+    const top = Math.max(...L.map(e => e.avg));
+    $('#xEffBars').innerHTML = `<div class="trend-bars pw" role="img" aria-label="${word}: average watts of each">${L.map((e, i) => {
+      const h = e.avg / top * 86;
+      const lab = (i === 0 || i === L.length - 1 || e === bestE) ? `<span style="bottom:calc(${h}% + 2px)">${Math.round(e.avg)}</span>` : '';
+      return `<div class="b${e === bestE ? ' best' : ''}" title="${word.slice(0, -1)} ${i + 1}: ${Math.round(e.avg)} W avg, peak ${Math.round(e.peak)} W, ${fmtDur(e.i1 - e.i0)}">${lab}<i style="height:${h}%"></i></div>`;
+    }).join('')}</div>`;
+  } else $('#xEffBars').innerHTML = '';
+  $('#xEffNote').textContent = E.kind === 'rounds'
+    ? 'Each bar is one work round, in order. Fade compares the first round with the last.'
+    : E.thr ? `A sprint is 5 seconds or more at ${E.thr} W or above (1.4 × this ride's average). Each bar is one sprint, in order; fade compares the first with the last.` : '';
+
+  // Push vs spin.
+  const Q = torqueStats(S);
+  $('#xTqTiles').innerHTML = Q ? [
+    statTile('Torque', Q.avgT.toFixed(0), 'N·m', 'avg force per turn'),
+    statTile('Peak torque', Q.peakT ? Q.peakT.toFixed(0) : '--', 'N·m', 'best 5 s'),
+    statTile('From RPM', Q.share == null ? '--' : Math.round(Q.share * 100), '%', Q.share == null ? 'needs easy and hard parts' : `${Math.round((1 - Q.share) * 100)}% from force`),
+  ].join('') : '<div class="muted">Needs 20 seconds of pedalling.</div>';
+  drawScatter($('#xScatter'), Q ? Q.pts : [], Q ? Q.k : null);
+  $('#xTqNote').textContent = Q ? 'Each dot is one second. "From RPM" is how much of the extra watts in your hard parts (top quarter) over your easy half came from turning faster rather than pushing harder. On an air bike the fan ties watts to RPM (about RPM³, the dashed fan curve), so expect about a third from RPM: dots above the curve are you speeding up, dots below are you easing off.' : '';
+}
+function renderProgress(base) {
+  const real = base.real;
+  // Fitness and fatigue.
+  const M = loadModel(real);
+  if (!Stats.charts.form) Stats.charts.form = new LineChart($('#xForm'), { unit: '', colorVar: '--cmp-you', minMax: 5, decimals: 0, mainLabel: 'fitness' });
+  if (M) {
+    const k = Math.max(0, M.days.length - 90);
+    const days = M.days.slice(k);
+    const formWord = M.form > 5 ? 'fresh' : M.form >= -10 ? 'neutral' : M.form >= -30 ? 'building, a bit tired' : 'very tired, rest soon';
+    $('#xFormTiles').innerHTML = [
+      statTile('Fitness', Math.round(M.fit[M.fit.length - 1]), '', '6-week average'),
+      statTile('Fatigue', Math.round(M.fat[M.fat.length - 1]), '', '1-week average'),
+      statTile('Form', `${M.form > 0 ? '+' : ''}${M.form}`, '', formWord),
+    ].join('');
+    Stats.charts.form.set(M.fit.slice(k), { span: days.length, compare: { data: M.fat.slice(k), label: 'fatigue' }, xfmt: i => days[i] ? days[i].toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '' });
+    $('#xFormNote').textContent = `Daily training load averaged over 6 weeks (fitness) and 1 week (fatigue). Form is fitness minus fatigue: above zero you're fresh, well below zero you're tired. `
+      + (M.est ? `${M.est} of ${M.n} rides have no heart-rate load${maxHr() ? '' : ' (set max heart rate or age in Settings)'}, so their load is estimated from their work.` : 'Load is heart-rate training load (zone × minutes).');
+  } else {
+    $('#xFormTiles').innerHTML = '';
+    Stats.charts.form.set([], {});
+    $('#xFormNote').textContent = 'Appears after your first saved ride.';
+  }
+  // Best 1-minute and 5-minute watts, month by month.
+  const i1 = CURVE_SECS.indexOf(60), i5 = CURVE_SECS.indexOf(300);
+  const months = new Map();
+  for (const r of real) {
+    if (!r.curve) continue;
+    const d = new Date(r.start), key = d.getFullYear() * 12 + d.getMonth();
+    const m = months.get(key) || { a: null, b: null };
+    if (r.curve[i1] != null && (m.a == null || r.curve[i1] > m.a)) m.a = r.curve[i1];
+    if (r.curve[i5] != null && (m.b == null || r.curve[i5] > m.b)) m.b = r.curve[i5];
+    months.set(key, m);
+  }
+  const keys = [...months.keys()].sort((a, b) => a - b);
+  const span = keys.length ? Array.from({ length: Math.min(12, keys[keys.length - 1] - keys[0] + 1) }, (_, j) => keys[keys.length - 1] - Math.min(12, keys[keys.length - 1] - keys[0] + 1) + 1 + j) : [];
+  if (!Stats.charts.trend) Stats.charts.trend = new LineChart($('#xTrend'), { unit: 'W', colorVar: '--cmp-you', dots: true, minMax: 100, mainLabel: '1 min' });
+  const mName = key => new Date(Math.floor(key / 12), key % 12, 1).toLocaleDateString(undefined, { month: 'short', year: '2-digit' });
+  Stats.charts.trend.set(span.map(k => (months.get(k) || {}).a ?? null), { span: Math.max(span.length, 2), xfmt: i => (span[i] != null ? mName(span[i]) : ''), compare: { data: span.map(k => (months.get(k) || {}).b ?? null), label: '5 min' } });
+  $('#xTrendNote').textContent = span.length ? 'Your best average watts over 1 minute and over 5 minutes in each month (demo rides left out).' : 'Appears after your first saved ride.';
+  // Lifetime odometer.
+  const km = real.reduce((a, r) => a + (r.dist || 0), 0) / 1000;
+  const hrs = real.reduce((a, r) => a + (r.elapsed || 0), 0) / 3600;
+  const kcal = real.reduce((a, r) => a + (r.kcal || 0), 0);
+  const done = MILESTONES.filter(m => km >= m[0]), next = MILESTONES.find(m => km < m[0]);
+  $('#xOdo').innerHTML = `<div class="chart-title"><span><b>Lifetime odometer</b></span><span>${real.length} ride${real.length === 1 ? '' : 's'}</span></div>
+    <div class="odo-big">${km < 100 ? km.toFixed(1) : Math.round(km).toLocaleString()}<span class="unit">km</span></div>
+    <div class="muted small-text">${hrs.toFixed(1)} hours · ${Math.round(kcal).toLocaleString()} kcal</div>
+    ${next ? `<div class="small-text">Next: <b>${esc(next[1])}</b>, about ${next[0].toLocaleString()} km. ${Math.round(km / next[0] * 100)}% there, ${(next[0] - km).toFixed(next[0] - km < 10 ? 1 : 0)} km to go.</div><div class="odo-bar"><i style="width:${Math.min(100, km / next[0] * 100)}%"></i></div>` : '<div class="small-text">You have ridden around the Earth.</div>'}
+    ${done.length ? `<div class="odo-done">${done.map(m => `<span>✓ ${esc(m[1])}</span>`).join('')}</div>` : ''}
+    <div class="muted small-text">Distances by road are approximate. Demo rides are left out.</div>`;
+}
+
+/* Personal-best alerts while riding: best 1-minute and 5-minute watts against all saved real rides. */
+const PB = {
+  best: null, top: {}, lastAt: {}, hideTimer: null, showing: null,
+  async load() {
+    this.best = null; this.top = {}; this.lastAt = {};
+    try {
+      const b = await loadStatsBase(true);
+      this.best = { 60: b.best[CURVE_SECS.indexOf(60)], 300: b.best[CURVE_SECS.indexOf(300)] };
+    } catch (e) { /* no alerts this ride */ }
+  },
+  check() {
+    const r = Rec.ride;
+    if (!r || Rec.state !== 'recording' || !this.best) return;
+    const P = r.samples.p;
+    for (const w of [60, 300]) {
+      const was = this.best[w];
+      if (!was || P.length < w) continue;
+      const v = peakAvg(P, w);
+      if (v == null || v <= was) continue;
+      const label = w === 60 ? '1-minute' : '5-minute';
+      const now = Date.now();
+      if (this.top[w] == null || (v > this.top[w] && now - (this.lastAt[w] || 0) > 60000 && this.showing !== w)) {
+        this.top[w] = v; this.lastAt[w] = now;
+        this.show(w, `🏆 New best ${label} power: ${v} W (was ${was} W)`);
+        Beep.play(1568, 0.12, 3);
+        if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
+      } else if (v > this.top[w]) {
+        this.top[w] = v;
+        if (this.showing === w) $('#pbBanner').textContent = `🏆 New best ${label} power: ${v} W (was ${was} W)`;
+      }
+    }
+  },
+  show(w, text) {
+    const el = $('#pbBanner');
+    el.textContent = text; el.classList.add('show'); this.showing = w;
+    clearTimeout(this.hideTimer);
+    this.hideTimer = setTimeout(() => { el.classList.remove('show'); this.showing = null; }, 8000);
+  },
+};
+
+/* Swipe between Ride and Stats (also the Ride/Stats buttons, and the arrow keys on a computer). */
+let pageSlide = null;
+function currentPage() { return (location.hash.replace(/^#/, '') || 'ride').split('/')[0]; }
+function goPage(to) {
+  const from = currentPage();
+  if (from === to) return;
+  pageSlide = to === 'stats' ? 'l' : 'r';
+  location.hash = '#' + to;
+}
+(() => {
+  let sx = 0, sy = 0, st = 0, ok = false, need = 60;
+  document.addEventListener('touchstart', e => {
+    const v = currentPage();
+    ok = (v === 'ride' || v === 'stats') && e.touches.length === 1 && !e.target.closest('input, select, textarea, .seg, .modal');
+    if (!ok) return;
+    // On a chart a short sideways drag reads values, so a page swipe there has to be longer.
+    need = e.target.closest('canvas') ? 110 : 60;
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now();
+  }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (!ok) return;
+    ok = false;
+    const t = e.changedTouches[0];
+    let dx = t.clientX - sx, dy = t.clientY - sy;
+    const html = document.documentElement;
+    // The rotated layout turns the app by 90°, so turn the swipe back into the app's own directions.
+    if (html.classList.contains('rot')) [dx, dy] = html.classList.contains('cw') ? [dy, -dx] : [-dy, dx];
+    if (Math.abs(dx) < need || Math.abs(dx) < Math.abs(dy) * 1.5 || Date.now() - st > 900) return;
+    const v = currentPage();
+    if (dx < 0 && v === 'ride') goPage('stats');
+    else if (dx > 0 && v === 'stats') goPage('ride');
+  }, { passive: true });
+  document.addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input, select, textarea')) return;
+    const v = currentPage();
+    if (e.key === 'ArrowRight' && v === 'ride') goPage('stats');
+    if (e.key === 'ArrowLeft' && v === 'stats') goPage('ride');
+  });
+})();
+
 /* ---------- Printable report ----------
    #report/<id> shows a ride as an A4 page (light, fixed 700 px wide so the charts
    print sharp). KUBIK makes the PDFs: its script puts the ride into this page as
@@ -3129,7 +3627,13 @@ function route() {
   if (rep !== document.documentElement.classList.contains('report')) reportOn(rep);
   if (rep) target = 'detail';
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + target));
-  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('active', a.dataset.tab === (target === 'detail' ? 'history' : target)));
+  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('active', a.dataset.tab === (target === 'detail' ? 'history' : target === 'stats' ? 'ride' : target)));
+  if (pageSlide && (target === 'ride' || target === 'stats')) {
+    const v = $('#view-' + target);
+    v.classList.remove('slide-l', 'slide-r'); void v.offsetWidth; v.classList.add('slide-' + pageSlide);
+  }
+  pageSlide = null;
+  if (target === 'stats') renderStats(true);
   if (target === 'history') renderHistory();
   if (target === 'detail') (rep ? renderReport(id) : renderDetail(id));
   if (target === 'records') renderRecords();
@@ -3193,6 +3697,7 @@ document.addEventListener('click', e => {
     case 'discard': ask('Discard this ride?', 'Discard').then(ok => { if (ok) Rec.discard(); }); break;
     case 'back': location.hash = '#history'; break;
     case 'report': if (currentRide) location.hash = '#report/' + currentRide.id; break;
+    case 'page': goPage(btn.dataset.to); break;
     case 'repBack': if (currentRide) location.hash = '#ride/' + currentRide.id; break;
     case 'print': window.print(); break;
     case 'calDay': showCalDay(btn.dataset.day); break;
@@ -3285,6 +3790,17 @@ function ageDesc() {
   ageDesc();
 }
 
+{
+  const el = $('#sWeight');
+  el.value = settings.weightKg || '';
+  el.addEventListener('change', () => {
+    const v = parseFloat(el.value);
+    settings.weightKg = v >= 30 && v <= 250 ? Math.round(v * 10) / 10 : '';
+    el.value = settings.weightKg;
+    saveSettings();
+  });
+}
+
 /* An unfinished ride (page closed or crashed) can be saved on next open. */
 function checkDraft() {
   const raw = localStorage.getItem(DRAFT_KEY);
@@ -3332,6 +3848,8 @@ setInterval(() => {
   renderRace();
   pushLiveBuffer();
   renderLive();
+  PB.check();
+  if ($('#view-stats').classList.contains('active') && document.visibilityState === 'visible') renderStats(false);
   if (Rec.ride && Rec.ride.laps.length > 1) renderLiveLaps();
   if ($('#view-settings').classList.contains('active')) $('#debug').textContent = debugText();
 }, 1000);
