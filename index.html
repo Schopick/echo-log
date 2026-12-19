@@ -677,7 +677,7 @@ html[data-theme="matrix"] .cal-grid .c { text-transform: none; letter-spacing: 0
 
 <script>
 'use strict';
-const VERSION = '1.11.0';
+const VERSION = '1.11.1';
 
 /* =====================================================================
    Helpers
@@ -940,6 +940,8 @@ function onBikeData(dv) {
   live.packets++;
   live.lastHex = hex(dv);
   live.lastParsed = r;
+  // Seconds since the last packet: long if iOS froze the app while the console kept counting.
+  const gap = live.bikeAt ? Math.max(0, (Date.now() - live.bikeAt) / 1000) : 0;
   live.bikeAt = Date.now();
   if (Bike.lostAt && Bike.state === 'on') Bike.lostAt = null;
   if (r.power != null) live.power = Math.max(0, r.power);
@@ -949,7 +951,8 @@ function onBikeData(dv) {
   if (r.distance != null) {
     if (live.lastBikeDist != null) {
       const d = r.distance - live.lastBikeDist;
-      if (d > 0 && d < 500) live.accDist += d;
+      // Normal steps are small; after a freeze, accept what the console counted meanwhile (up to 25 m/s).
+      if (d > 0 && d < Math.max(500, 25 * gap)) { live.accDist += d; if (d >= 500) live.recovered = (live.recovered || 0) + d; }
     }
     live.lastBikeDist = r.distance;
     live.haveBikeDist = true;
@@ -957,7 +960,7 @@ function onBikeData(dv) {
   if (r.energy != null) {
     if (live.lastBikeEnergy != null) {
       const e = r.energy - live.lastBikeEnergy;
-      if (e > 0 && e < 60) live.accKcal += e;
+      if (e > 0 && e < Math.max(60, 1.5 * gap)) live.accKcal += e;
     }
     live.lastBikeEnergy = r.energy;
     live.haveBikeEnergy = true;
@@ -1189,7 +1192,9 @@ function bikeWatchdog() {
   if (Bike.demoTimer) return;
   const limit = Math.max(1, parseFloat(settings.hrTimeoutMin) || 15) * 60000;
   const now = Date.now();
-  if (Bike.state === 'on' && live.bikeAt && now - live.bikeAt > STALE_MS * 4 && !Bike.lostAt) Bike.lostAt = live.bikeAt;
+  // Time the app spent frozen (screen off, app in the background) doesn't count as the bike being gone.
+  const seen = Math.max(live.bikeAt || 0, Bike.resumedAt || 0);
+  if (Bike.state === 'on' && seen && now - seen > STALE_MS * 4 && !Bike.lostAt) Bike.lostAt = seen;
   if (!Bike.lostAt || Bike.gaveUp) return;
   const left = limit - (now - Bike.lostAt);
   if (left > 0) {
@@ -3139,8 +3144,16 @@ async function recoverDraft(save) {
   toast('Ride saved');
 }
 
-// Main clock: one tick a second.
+// Main clock: one tick a second. A long gap between ticks means iOS froze the app.
+let lastLoopAt = Date.now();
 setInterval(() => {
+  const nowT = Date.now();
+  if (nowT - lastLoopAt > 5000) {
+    Bike.resumedAt = nowT;
+    if (Bike.lostAt && !Bike.gaveUp) Bike.lostAt = null;
+    if (Rec.ride) toast(`Echo Log was paused by the phone for ${fmtDur((nowT - lastLoopAt) / 1000)}. Distance and calories from the bike are added when it reports in.`, 6000);
+  }
+  lastLoopAt = nowT;
   Rec.tick();
   workoutTick();
   renderWorkout();
