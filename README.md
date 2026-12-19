@@ -16,5 +16,8 @@ The Echo Bike V3 console speaks the standard Bluetooth Fitness Machine Service (
 - **Benchmarks:** in the Workout list: 10, 50 and 100 cal for time, 1 km and 5 km for time, max calories in 1 min, max distance in 10 min. Personal bests show live and on the Records tab. Demo rides are not counted.
 - **Goal, streaks and calendar:** set a weekly goal (rides, minutes or kcal) in Settings. History shows this week against the goal, weeks on goal in a row, your day streak, and a calendar of minutes ridden each day. Demo rides are not counted.
 - **Heart stats:** a live heart-rate graph with zone lines, max heart rate on the tile, and per ride: watts per beat (avg watts ÷ avg bpm), drift (how much heart rate rose against watts from the first half to the second) and training load (Edwards TRIMP: minutes × zone number). History shows weekly training load and watts per beat ride by ride.
+- **Colour scales:** split tables are coloured like Excel's colour scales: green where a split beat the ride average, red where it fell short, stronger the further off; heart rate takes its zone colour. Switch off in Settings.
+- **Printable report:** "Printable report" on a ride shows it as an A4 page (totals, heart rate, charts, best efforts, splits, notes). On a computer, "Print or save as PDF" saves it.
+- **PDFs on a Windows PC (`kubik/`):** `make-reports.ps1` (double-click `make-reports.cmd`) takes Echo Log backups or single-ride JSON files from `inbox\`, keeps one JSON per ride in `rides\json\` and prints one PDF per ride to `rides\pdf\` with Microsoft Edge. It needs `index.html` in the same folder. Only built-in Windows tools; nothing is deleted.
 
 Single file (`index.html`), no build step, no external libraries.

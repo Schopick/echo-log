@@ -186,6 +186,11 @@ table.splits .num.all { background: var(--accent); color: #fff; }
 .delta { display: block; font-size: 11px; font-weight: 500; color: var(--text-secondary); line-height: 1.3; }
 .delta.up::before { content: '▲ '; color: var(--good); }
 .delta.down::before { content: '▼ '; color: var(--critical); }
+/* Colour scales on split cells (Excel style). The arrows keep their shape but take the text colour,
+   so a green arrow doesn't vanish into a green cell; the tint carries good or bad. */
+td.cf { background: color-mix(in srgb, var(--cf) var(--t), transparent); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+td.cf .delta { color: var(--text-primary); opacity: .8; }
+td.cf .delta.up::before, td.cf .delta.down::before { color: inherit; }
 .summary-line { color: var(--text-secondary); font-size: 15px; margin: -6px 0 12px; font-variant-numeric: tabular-nums; }
 .summary-line b { color: var(--text-primary); }
 .conn-card { padding: 0; overflow: hidden; }
@@ -412,6 +417,43 @@ html[data-theme="matrix"] .cal-grid .c { text-transform: none; letter-spacing: 0
 .trend-bars .b span { position: absolute; left: 50%; transform: translateX(-50%); font-size: 11px; color: var(--text-primary); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .trend-axis { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; font-size: 10px; color: var(--text-secondary); margin-top: 4px; text-align: center; }
 .hidden { display: none !important; }
+
+/* ================= REPORT (printable ride; the PDF on KUBIK) ================= */
+.rep-only { display: none; }
+html.report {
+  color-scheme: light;
+  --bg: #ffffff; --surface-1: #ffffff; --surface-2: #f1f1f1; --line: #dcdcdc;
+  --text-primary: #191919; --text-secondary: #5f5f5f; --accent: #257de0;
+  --series-power: #257de0; --series-cadence: #f47230; --series-speed: #00b894; --series-hr: #ec4647;
+  --cmp-you: #257de0; --cmp-ghost: #f47230; --good: #006c10; --warning: #b77900; --critical: #c62f30;
+  --z1: #f08f87; --z2: #e96963; --z3: #db4241; --z4: #bc2c30; --z5: #9b1e22;
+  --heat1: #84b9f3; --heat2: #338ced; --heat3: #1b64be; --heat4: #0e3d7e;
+  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+}
+html.report body { padding: 0; background: #fff; }
+html.report main { max-width: none; width: 700px; padding: 0 0 16px; }
+html.report .rep-only { display: block; }
+html.report .rep-hide, html.report nav.tabs, html.report #rain, html.report .toast, html.report #view-detail [data-act=back] { display: none !important; }
+html.report .card, html.report .tile { border: 1px solid var(--line); }
+html.report .card, html.report .tile, html.report .chart-wrap, html.report tr, html.report .summary-line { break-inside: avoid; }
+html.report h3 { break-after: avoid; margin-top: 16px; }
+html.report #dCharts { break-inside: auto; }
+html.report #repSplits .card { break-inside: auto; }
+html.report #dCharts > div { break-inside: avoid; }
+html.report #dSource { display: none; }
+html.report .tiles { grid-template-columns: repeat(4, 1fr); }
+html.report .tile .value { font-size: 26px; }
+html.report table.splits { font-size: 13px; }
+html.report table.splits th, html.report table.splits td { padding: 5px 4px; }
+html.report table.splits tr.total td { font-size: 14px; }
+html.report .chart-wrap canvas { height: 130px; }
+.rep-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid var(--text-primary); padding: 12px 0 6px; margin-bottom: 12px; }
+html.report .rep-head { display: flex; }
+.rep-bar { padding: 10px 0; }
+html.report .rep-bar { display: flex; }
+html.injected .rep-bar { display: none; }
+@page { size: A4; margin: 12mm; }
+@media print { .rep-bar { display: none !important; } }
 </style>
 </head>
 <body>
@@ -520,6 +562,11 @@ html[data-theme="matrix"] .cal-grid .c { text-transform: none; letter-spacing: 0
 
 <!-- ================= DETAIL ================= -->
 <section class="view" id="view-detail">
+  <div class="rep-only rep-bar row spread">
+    <button class="link" data-act="repBack">‹ Back to the ride</button>
+    <button class="small primary" data-act="print" id="repPrint">Print or save as PDF</button>
+  </div>
+  <div class="rep-only rep-head" id="repHead"></div>
   <div class="row spread">
     <button class="link" data-act="back">‹ History</button>
     <span class="muted small-text" id="dSource"></span>
@@ -529,8 +576,8 @@ html[data-theme="matrix"] .cal-grid .c { text-transform: none; letter-spacing: 0
   <div class="summary-line hidden" id="dWork"></div>
   <div class="summary-line hidden" id="dRace"></div>
 
-  <h3>Splits</h3>
-  <div class="card">
+  <h3 class="rep-hide">Splits</h3>
+  <div class="card rep-hide">
     <div class="seg" id="dSplitMode"></div>
     <div id="dSplits"></div>
     <div class="muted small-text" id="dSplitNote" style="margin-top:8px"></div>
@@ -551,11 +598,14 @@ html[data-theme="matrix"] .cal-grid .c { text-transform: none; letter-spacing: 0
   <h3>Best efforts in this ride</h3>
   <div class="card"><div id="dBests"></div></div>
 
-  <h3>Notes</h3>
-  <textarea id="dNotes" placeholder="How did it feel?"></textarea>
+  <div class="rep-only" id="repSplits"></div>
+  <div class="rep-only" id="repNotes"></div>
 
-  <h3>Save and export</h3>
-  <div class="card stack">
+  <h3 class="rep-hide">Notes</h3>
+  <textarea class="rep-hide" id="dNotes" placeholder="How did it feel?"></textarea>
+
+  <h3 class="rep-hide">Save and export</h3>
+  <div class="card stack rep-hide">
     <button class="primary" data-act="health" style="width:100%">Send to Apple Health</button>
     <div class="muted small-text" id="dHealthNote"></div>
     <button data-act="raceThis" style="width:100%">Race this ride next time (ghost)</button>
@@ -563,6 +613,7 @@ html[data-theme="matrix"] .cal-grid .c { text-transform: none; letter-spacing: 0
       <button class="grow" data-act="tcx">Export TCX (Strava)</button>
       <button class="grow" data-act="csv">Export CSV</button>
     </div>
+    <button data-act="report" style="width:100%">Printable report</button>
     <button class="danger" data-act="delete">Delete ride</button>
   </div>
 </section>
@@ -583,6 +634,7 @@ html[data-theme="matrix"] .cal-grid .c { text-transform: none; letter-spacing: 0
       <select id="sTheme"><option value="matrix">Matrix</option><option value="classic">Classic</option></select></label>
     <label class="setting"><span><span>Rotate screen</span><div class="desc">Turns the whole app 90° for a phone mounted sideways. The Rotate button at the bottom switches it on and off.</div></span>
       <select id="sRotate"><option value="off">Off</option><option value="cw">90° clockwise</option><option value="ccw">90° anticlockwise</option></select></label>
+    <label class="setting"><span><span>Colour the splits</span><div class="desc">Like Excel's colour scales: green where a split beat the ride average, red where it fell short, stronger the further off. Heart rate takes its zone colour.</div></span><input type="checkbox" id="sSplitColors"></label>
     <label class="setting"><span><span>Digital rain</span><div class="desc">Falling code behind the Matrix look. Turn off to save battery.</div></span><input type="checkbox" id="sRain"></label>
   </div>
   <div class="card" style="margin-top:10px">
@@ -678,7 +730,7 @@ html[data-theme="matrix"] .cal-grid .c { text-transform: none; letter-spacing: 0
 
 <script>
 'use strict';
-const VERSION = '1.11.2';
+const VERSION = '1.12.0';
 
 /* =====================================================================
    Helpers
@@ -753,6 +805,7 @@ const settings = Object.assign({
   beeps: true,
   goalN: 3,
   goalUnit: 'rides',
+  splitColors: true,
 }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
 function saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
 
@@ -1284,7 +1337,7 @@ const Rain = (() => {
     }
   }
   const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function wanted() { return settings.theme === 'matrix' && settings.rain && !reduced && document.visibilityState === 'visible'; }
+  function wanted() { return settings.theme === 'matrix' && settings.rain && !reduced && document.visibilityState === 'visible' && !document.documentElement.classList.contains('report'); }
   function sync(relayout) {
     if (relayout && timer) resize();
     if (wanted() && !timer) { resize(); timer = setInterval(frame, 90); }
@@ -2676,6 +2729,55 @@ async function renderDetail(id) {
   $('#dNotes').value = ride.notes || '';
   $('#dHealthNote').textContent = ride.healthSentAt && ride.healthVia ? `Sent to Health on ${fmtWhen(ride.healthSentAt)}.` : 'Opens the share sheet: pick your Health Shortcut. Set it up once in Settings.';
 }
+/* ---------- Printable report ----------
+   #report/<id> shows a ride as an A4 page (light, fixed 700 px wide so the charts
+   print sharp). KUBIK makes the PDFs: its script puts the ride into this page as
+   window.ECHO_REPORT = { ride, ghost?, settings? } and prints it with Edge headless. */
+const REPORT_DATA = window.ECHO_REPORT || null;
+function reportOn(on) {
+  const html = document.documentElement;
+  html.classList.toggle('report', on);
+  if (on) { html.classList.remove('rot', 'cw', 'ccw', 'land'); html.dataset.theme = 'classic'; Rain.sync(); }
+  else { applyTheme(); applyLayout(); }
+}
+async function renderReport(id) {
+  delete document.documentElement.dataset.ready;
+  await renderDetail(id);
+  const ride = currentRide;
+  if (!ride || ride.id !== id) return;
+  const n = ride.samples.p.length;
+  const want = ['work', 'laps', '1000m', n > 2400 ? '300' : '60'];
+  const names = { work: 'work intervals', laps: 'laps', '60': '1 minute', '300': '5 minutes', '1000m': '1 km' };
+  const modes = splitModes(ride).map(m => m[0]).filter(m => want.includes(m));
+  const parts = [];
+  for (const m of modes) {
+    renderSplits(ride, m);
+    const note = $('#dSplitNote').textContent;
+    parts.push(`<h3>Splits · ${names[m]}</h3><div class="card">${$('#dSplits').innerHTML}${note ? `<div class="muted small-text" style="margin-top:6px">${esc(note)}</div>` : ''}</div>`);
+  }
+  renderSplits(ride);
+  $('#repSplits').innerHTML = parts.join('');
+  $('#repNotes').innerHTML = ride.notes ? `<h3>Notes</h3><div class="card">${esc(ride.notes)}</div>` : '';
+  $('#repHead').innerHTML = `<div><b>Echo Log</b> · ride report</div><div class="muted small-text">${esc(ride.device || 'Rogue Echo Bike')} · made ${esc(fmtWhen(Date.now()))} · v${VERSION}</div>`;
+  $('#repPrint').classList.toggle('hidden', isIOS());
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  Object.values(detailCharts).forEach(c => c.draw());
+  document.documentElement.dataset.ready = '1';
+}
+function startInjectedReport(R) {
+  const ride = R.ride || R;
+  if (R.settings) for (const k of ['maxHr', 'age']) if (R.settings[k] != null) settings[k] = R.settings[k];
+  const mem = new Map([[ride.id, ride]]);
+  if (R.ghost && R.ghost.id) mem.set(R.ghost.id, R.ghost);
+  Store.get = async rid => mem.get(rid) || null;
+  Store.put = Store.putSummary = async () => {};
+  Store.list = async () => [...mem.values()];
+  document.documentElement.classList.add('injected');
+  reportOn(true);
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-detail'));
+  document.title = `Echo Log ride ${fmtWhen(ride.start)}`;
+  return renderReport(ride.id);
+}
 /* ---------- Splits (ErgZone-style table) ---------- */
 function fmtPace(secs, meters) {
   if (!meters || meters < 1 || !secs) return '--';
@@ -2724,6 +2826,34 @@ function splitBounds(ride, mode) {
   if (b.length > 2 && b[b.length - 1] - b[b.length - 2] < 5) b.splice(b.length - 2, 1);
   return b;
 }
+/* Excel-style colour scales for a splits table. Watts, RPM, pace and kcal: diverging around the
+   average (green better, red worse, stronger the further off; within 1 % stays plain). Heart rate:
+   its zone colour. Returns attribute strings for <td>. */
+function splitColors(rows, avgs) {
+  const on = settings.splitColors !== false && rows.length > 1;
+  const none = () => '';
+  const div = (get, avg, higherIsBetter) => {
+    if (!on || avg == null || !(avg > 0)) return none;
+    let maxDev = 0;
+    for (const r of rows) { const v = get(r); if (v != null) maxDev = Math.max(maxDev, Math.abs(v - avg)); }
+    const scale = Math.max(maxDev, avg * 0.05);
+    return r => {
+      const v = get(r);
+      if (v == null || Math.abs(v - avg) < avg * 0.01) return '';
+      const good = (v > avg) === higherIsBetter;
+      const t = Math.round(10 + 32 * Math.min(1, Math.abs(v - avg) / scale));
+      return ` class="cf" style="--cf:var(${good ? '--good' : '--critical'});--t:${t}%"`;
+    };
+  };
+  const pace = r => (r.dist > 0 && r.secs > 0 ? r.secs * 1000 / r.dist : null);
+  return {
+    pace: div(pace, avgs.pace, false),
+    p: div(r => r.avgP, avgs.p, true),
+    c: div(r => r.avgC, avgs.c, true),
+    kcal: div(r => r.kcal, avgs.kcal, true),
+    h: on ? r => { const zi = r.avgH ? hrZone(r.avgH) : null; return zi && zi.z ? ` class="cf" style="--cf:var(--z${zi.z});--t:${10 + 8 * zi.z}%"` : ''; } : none,
+  };
+}
 function deltaHtml(v, avg) {
   if (v == null || avg == null) return '';
   const d = Math.round(v) - Math.round(avg);
@@ -2736,28 +2866,31 @@ function hrHtml(avgH) {
   const pct = max ? `<span class="delta">${Math.round(avgH / max * 100)}%</span>` : '';
   return `${Math.round(avgH)}${pct}`;
 }
-function renderSplits(ride) {
-  const mode = pickSplitMode(ride);
+function renderSplits(ride, forced) {
+  const mode = forced || pickSplitMode(ride);
   $('#dSplitMode').innerHTML = splitModes(ride).map(([m, label]) =>
     `<button class="${m === mode ? 'on' : ''}" data-act="split" data-mode="${m}">${label}</button>`).join('');
   const S = ride.samples, n = S.p.length;
   if (mode === 'work') { renderWorkSplits(ride); return; }
-  $('#dSplitNote').textContent = '▲ ▼ under watts and RPM compare each split with the ride average.';
   const rows = lapSummaries(ride, splitBounds(ride, mode));
+  $('#dSplitNote').textContent = settings.splitColors !== false && rows.length > 1
+    ? 'Green beat the ride average, red fell short; the stronger the colour, the further off. ▲ ▼ give the difference. Heart rate shows its zone colour.'
+    : '▲ ▼ under watts and RPM compare each split with the ride average.';
   const tot = {
     secs: n, dist: n ? S.d[n - 1] : 0,
     avgP: mean(S.p), avgC: mean(S.c.map(v => (v > 0 ? v : null))), avgH: mean(S.h),
   };
   const hasHr = tot.avgH != null;
   const head = `<tr><th></th><th>Time</th><th>Meters</th><th>/1000m</th><th>Watts</th><th>RPM</th>${hasHr ? '<th>♥</th>' : ''}</tr>`;
+  const cf = splitColors(rows, { pace: tot.dist > 0 ? tot.secs * 1000 / tot.dist : null, p: tot.avgP, c: tot.avgC });
   const line = (r, numCell, cls, deltas) => `<tr class="${cls}">
     <td class="n">${numCell}</td>
     <td>${fmtDur(r.secs)}</td>
     <td>${Math.round(r.dist)}</td>
-    <td>${fmtPace(r.secs, r.dist)}</td>
-    <td>${fmtNum(r.avgP)}${deltas ? deltaHtml(r.avgP, tot.avgP) : ''}</td>
-    <td>${fmtNum(r.avgC)}${deltas ? deltaHtml(r.avgC, tot.avgC) : ''}</td>
-    ${hasHr ? `<td>${hrHtml(r.avgH)}</td>` : ''}
+    <td${deltas ? cf.pace(r) : ''}>${fmtPace(r.secs, r.dist)}</td>
+    <td${deltas ? cf.p(r) : ''}>${fmtNum(r.avgP)}${deltas ? deltaHtml(r.avgP, tot.avgP) : ''}</td>
+    <td${deltas ? cf.c(r) : ''}>${fmtNum(r.avgC)}${deltas ? deltaHtml(r.avgC, tot.avgC) : ''}</td>
+    ${hasHr ? `<td${deltas ? cf.h(r) : ''}>${hrHtml(r.avgH)}</td>` : ''}
   </tr>`;
   $('#dSplits').innerHTML = `<table class="splits"><thead>${head}</thead><tbody>
     ${line(tot, '<span class="num all">✓</span>', 'total', false)}
@@ -2782,14 +2915,15 @@ function renderWorkSplits(ride) {
     if (total) return `${rows.filter(x => x.hit != null).length}/${rows.length}`;
     return r.hit != null ? `${r.hit} s` : '<span class="delta down">miss</span>';
   };
+  const cf = splitColors(rows, { p: tot.avgP, c: tot.avgC, kcal: rows.length ? tot.kcal / rows.length : null });
   const line = (r, numCell, cls, deltas, total) => `<tr class="${cls}">
     <td class="n">${numCell}</td>
     <td>${timeCell(r, total)}</td>
     <td>${Math.round(r.dist)}</td>
-    <td>${fmtNum(r.kcal, 1)}</td>
-    <td>${fmtNum(r.avgP)}${deltas ? deltaHtml(r.avgP, tot.avgP) : ''}</td>
-    <td>${fmtNum(r.avgC)}${deltas ? deltaHtml(r.avgC, tot.avgC) : ''}</td>
-    ${hasHr ? `<td>${hrHtml(r.avgH)}</td>` : ''}
+    <td${deltas ? cf.kcal(r) : ''}>${fmtNum(r.kcal, 1)}</td>
+    <td${deltas ? cf.p(r) : ''}>${fmtNum(r.avgP)}${deltas ? deltaHtml(r.avgP, tot.avgP) : ''}</td>
+    <td${deltas ? cf.c(r) : ''}>${fmtNum(r.avgC)}${deltas ? deltaHtml(r.avgC, tot.avgC) : ''}</td>
+    ${hasHr ? `<td${deltas ? cf.h(r) : ''}>${hrHtml(r.avgH)}</td>` : ''}
   </tr>`;
   $('#dSplits').innerHTML = `<table class="splits"><thead>${head}</thead><tbody>
     ${line(tot, '<span class="num all">✓</span>', 'total', false, true)}
@@ -2949,7 +3083,7 @@ async function exportBackup() {
   const list = await Store.list();
   const rides = [];
   for (const r of list) rides.push(await Store.get(r.id));
-  await deliverFile(`echo-log-backup-${fileStamp(Date.now())}.json`, JSON.stringify({ app: 'echo-log', version: 1, exported: Date.now(), rides }), 'application/json');
+  await deliverFile(`echo-log-backup-${fileStamp(Date.now())}.json`, JSON.stringify({ app: 'echo-log', version: 1, exported: Date.now(), settings: { maxHr: settings.maxHr, age: settings.age }, rides }), 'application/json');
 }
 async function importBackup(file) {
   try {
@@ -2991,10 +3125,13 @@ function route() {
   const [view, id] = h.split('/');
   let target = view;
   if (view === 'ride' && id) target = 'detail';
+  const rep = view === 'report' && !!id;
+  if (rep !== document.documentElement.classList.contains('report')) reportOn(rep);
+  if (rep) target = 'detail';
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + target));
   document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('active', a.dataset.tab === (target === 'detail' ? 'history' : target)));
   if (target === 'history') renderHistory();
-  if (target === 'detail') renderDetail(id);
+  if (target === 'detail') (rep ? renderReport(id) : renderDetail(id));
   if (target === 'records') renderRecords();
   if (target === 'settings') { $('#debug').textContent = debugText(); }
   if (target === 'ride') liveChart.draw();
@@ -3055,6 +3192,9 @@ document.addEventListener('click', e => {
     case 'finish': Rec.finish(); break;
     case 'discard': ask('Discard this ride?', 'Discard').then(ok => { if (ok) Rec.discard(); }); break;
     case 'back': location.hash = '#history'; break;
+    case 'report': if (currentRide) location.hash = '#report/' + currentRide.id; break;
+    case 'repBack': if (currentRide) location.hash = '#ride/' + currentRide.id; break;
+    case 'print': window.print(); break;
     case 'calDay': showCalDay(btn.dataset.day); break;
     case 'health': sendToHealth(); break;
     case 'csv': if (currentRide) deliverFile(`echo-ride-${fileStamp(currentRide.start)}.csv`, rideCsv(currentRide), 'text/csv'); break;
@@ -3087,6 +3227,7 @@ function bindSetting(id, key, kind) {
   });
 }
 bindSetting('#sAutoStart', 'autoStart', 'check');
+bindSetting('#sSplitColors', 'splitColors', 'check');
 bindSetting('#sFollow', 'followConsole', 'check');
 bindSetting('#sAwake', 'keepAwake', 'check');
 bindSetting('#sBeeps', 'beeps', 'check');
@@ -3196,19 +3337,24 @@ setInterval(() => {
 }, 1000);
 
 $('#ver').textContent = VERSION;
-if (!haveBluetooth()) $('#nobt').classList.remove('hidden');
-applyTheme();
-applyLayout();
-resolveGhost();
-refreshBenchPBs();
-setBikeState('off');
-setStrapState('off');
-renderControls();
-renderLive();
-checkDraft();
-route();
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+if (REPORT_DATA) {
+  // A ride handed in by KUBIK's report script: show only its printable report.
+  startInjectedReport(REPORT_DATA).catch(e => { document.body.textContent = 'Report failed: ' + e.message; });
+} else {
+  if (!haveBluetooth()) $('#nobt').classList.remove('hidden');
+  applyTheme();
+  applyLayout();
+  resolveGhost();
+  refreshBenchPBs();
+  setBikeState('off');
+  setStrapState('off');
+  renderControls();
+  renderLive();
+  checkDraft();
+  route();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
 }
 window.EchoLog = { parseIndoorBikeData, buildIndoorBikeData, computeStats, fastestTo, peakAvg, Rec, Store, live };
 </script>
