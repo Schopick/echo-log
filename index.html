@@ -206,6 +206,17 @@ td.cf .delta.up::before, td.cf .delta.down::before { color: inherit; }
 .conn-body { padding: 0 14px 14px; }
 .conn-card.collapsed .conn-body { display: none; }
 #rain { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; display: none; }
+/* Live cadence, big and faint over every screen (Settings › Background). */
+#bgRpm {
+  position: fixed; inset: 0; z-index: 15; pointer-events: none; display: none;
+  flex-direction: column; align-items: center; justify-content: center;
+  color: var(--accent); opacity: .14; font-weight: 800; line-height: .9; font-variant-numeric: tabular-nums;
+}
+#bgRpm.on { display: flex; }
+#bgRpm span { font-size: 52vmin; letter-spacing: -.03em; }
+#bgRpm small { font-size: 8vmin; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; margin-top: 1vmin; }
+html.rot #bgRpm { position: absolute; }
+html.report #bgRpm { display: none !important; }
 
 /* ================= MATRIX LOOK ================= */
 html[data-theme="matrix"] {
@@ -736,6 +747,11 @@ html.rot #app { position: fixed; top: 0; left: 0; width: var(--H); height: var(-
 html.rot.cw #app { transform: translateX(var(--W)) rotate(90deg); }
 html.rot.ccw #app { transform: translateY(var(--H)) rotate(-90deg); }
 html.rot #scroller { position: absolute; top: 0; left: 0; right: 0; bottom: 54px; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+html[data-theme="matrix"] #bgRpm { text-shadow: var(--glow); opacity: .17; }
+html[data-theme="steampunk"] #bgRpm { color: #f2d48c; opacity: .16; }
+html[data-theme="deco"] #bgRpm { font-family: var(--font-deco); color: var(--neon); opacity: .17; }
+html[data-theme="deco"] #bgRpm span { font-size: 62vmin; }
+html[data-theme="monitor"] #bgRpm { font-family: var(--font-mon); color: var(--mon-cyan); opacity: .2; }
 html.rot nav.tabs, html.rot .toast, html.rot .modal, html.rot #rain, html[data-theme="matrix"].rot #app::after { position: absolute; }
 html.rot nav.tabs { padding-bottom: 0; }
 html.rot .toast { bottom: 60px; }
@@ -958,6 +974,7 @@ html.injected .rep-bar { display: none; }
 <body>
 <div id="app">
 <canvas id="rain" aria-hidden="true"></canvas>
+<div id="bgRpm" aria-hidden="true"><span id="bgRpmN"></span><small>rpm</small></div>
 <div id="scroller">
 <main>
 
@@ -1187,7 +1204,8 @@ html.injected .rep-bar { display: none; }
     <label class="setting"><span><span>Rotate screen</span><div class="desc">Turns the whole app 90° for a phone mounted sideways. The Rotate button at the bottom switches it on and off.</div></span>
       <select id="sRotate"><option value="off">Off</option><option value="cw">90° clockwise</option><option value="ccw">90° anticlockwise</option></select></label>
     <label class="setting"><span><span>Colour the splits</span><div class="desc">Like Excel's colour scales: green where a split beat the ride average, red where it fell short, stronger the further off. Heart rate takes its zone colour.</div></span><input type="checkbox" id="sSplitColors"></label>
-    <label class="setting"><span><span>Background animation</span><div class="desc">Falling code behind the Matrix look, turning gears behind Steampunk, rising bubbles behind Art Deco. Turn off to save battery. The bedside monitor trace stays on.</div></span><input type="checkbox" id="sRain"></label>
+    <label class="setting"><span><span>Background</span><div class="desc">Live RPM: your cadence, big and faint, over every screen while the bike is connected. Animation: falling code (Matrix), turning gears (Steampunk) or rising bubbles (Art Deco). Off saves battery. The bedside monitor trace stays on either way.</div></span>
+      <select id="sBg"><option value="rpm">Live RPM</option><option value="anim">Animation</option><option value="off">Off</option></select></label>
   </div>
   <div class="card" style="margin-top:10px">
     <label class="setting"><span><span>Start when I pedal</span><div class="desc">Recording starts on the first pedal stroke after you connect.</div></span><input type="checkbox" id="sAutoStart"></label>
@@ -1285,7 +1303,7 @@ html.injected .rep-bar { display: none; }
 
 <script>
 'use strict';
-const VERSION = '1.17.0';
+const VERSION = '1.18.0';
 
 /* =====================================================================
    Helpers
@@ -1353,6 +1371,7 @@ const settings = Object.assign({
   hrTimeoutMin: 15,
   theme: 'matrix',
   rain: true,
+  bg: 'rpm',
   rotate: 'off',
   rotateDir: 'cw',
   ghost: { mode: 'off', id: null, metric: 'dist' },
@@ -1556,7 +1575,7 @@ function onBikeData(dv) {
   live.bikeAt = Date.now();
   if (Bike.lostAt && Bike.state === 'on') Bike.lostAt = null;
   if (r.power != null) live.power = Math.max(0, r.power);
-  if (r.cadence != null) live.cadence = r.cadence;
+  if (r.cadence != null) { live.cadence = r.cadence; renderBgRpm(); }
   if (r.speed != null) live.speed = r.speed;
   if (r.hr != null) live.bikeHr = r.hr || null;
   if (r.distance != null) {
@@ -2001,7 +2020,7 @@ const Rain = (() => {
   }
   const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function want() {
-    if (!settings.rain || reduced || document.visibilityState !== 'visible' || document.documentElement.classList.contains('report')) return null;
+    if (settings.bg !== 'anim' || reduced || document.visibilityState !== 'visible' || document.documentElement.classList.contains('report')) return null;
     return { matrix: 'rain', steampunk: 'gears', deco: 'bubbles' }[settings.theme] || null;
   }
   function sync(relayout) {
@@ -2166,7 +2185,15 @@ function applyTheme() {
   document.documentElement.dataset.theme = ['classic', 'steampunk', 'deco', 'monitor'].includes(settings.theme) ? settings.theme : 'matrix';
   Rain.sync();
   Monitor.sync();
+  renderBgRpm();
   liveChart.draw();
+}
+function renderBgRpm() {
+  const c = settings.bg === 'rpm' && !document.documentElement.classList.contains('report') ? curCadence() : null;
+  const el = $('#bgRpm'), on = c != null;
+  if (el.classList.contains('on') !== on) el.classList.toggle('on', on);
+  const t = on ? String(Math.round(c)) : '';
+  if ($('#bgRpmN').textContent !== t) $('#bgRpmN').textContent = t;
 }
 
 /* Keep the screen awake while riding. Bluefy exposes its own switch. */
@@ -4476,11 +4503,11 @@ bindSetting('#sCal', 'calSource', 'value');
 bindSetting('#sShortcut', 'shortcutName', 'value');
 bindSetting('#sAutoHr', 'autoHr', 'check');
 bindSetting('#sTheme', 'theme', 'value');
-bindSetting('#sRain', 'rain', 'check');
+bindSetting('#sBg', 'bg', 'value');
 bindSetting('#sRotate', 'rotate', 'value');
 $('#sRotate').addEventListener('change', () => { if (settings.rotate !== 'off') { settings.rotateDir = settings.rotate; saveSettings(); } applyLayout(); });
 $('#sTheme').addEventListener('change', applyTheme);
-$('#sRain').addEventListener('change', applyTheme);
+$('#sBg').addEventListener('change', applyTheme);
 {
   const el = $('#sHrTimeout');
   el.value = settings.hrTimeoutMin;
@@ -4578,6 +4605,7 @@ setInterval(() => {
   renderRace();
   pushLiveBuffer();
   renderLive();
+  renderBgRpm();
   PB.check();
   if ($('#view-stats').classList.contains('active') && document.visibilityState === 'visible') renderStats(false);
   if (Rec.ride && Rec.ride.laps.length > 1) renderLiveLaps();
